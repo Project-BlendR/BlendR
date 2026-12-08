@@ -1,0 +1,147 @@
+{
+  "version": "0.1.0",
+  "as_of": "2026-12-08",
+  "description": "Manually maintained public dependency snapshot. Edges are prerequisites, not authorization or proof of feasibility. Alternatives are untested candidates.",
+  "nodes": [
+    {
+      "id": "repo",
+      "label": "Persistent project repository",
+      "kind": "capability",
+      "status": "validated",
+      "description": "Public repository read, write and read-back confirmed.",
+      "requires": [],
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/7cb3ab5fd0cbca0fc6aeb24dc2f44429c866b712"
+      ]
+    },
+    {
+      "id": "signal",
+      "label": "Public learning interface",
+      "kind": "capability",
+      "status": "implemented",
+      "description": "Static interactive interface committed; browser and Pages deployment unverified.",
+      "requires": [
+        "repo"
+      ],
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/b91480cd7efada85a03e2be57a17b5a60223e68f"
+      ]
+    },
+    {
+      "id": "ci",
+      "label": "Remote isolated execution",
+      "kind": "capability",
+      "status": "unverified",
+      "description": "Prove a constrained benign container run, record logs and actual runtime properties.",
+      "requires": [
+        "repo"
+      ],
+      "issue": 1,
+      "alternatives": [
+        "GitHub-hosted CI runner",
+        "Authorized remote Linux host",
+        "Other authorized CI service"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "spec",
+      "label": "WorldSpec integration",
+      "kind": "capability",
+      "status": "unverified",
+      "description": "Integrate and reproduce the previously reported planning prototype in the public repository.",
+      "requires": [
+        "repo"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "capsule",
+      "label": "Capsule runtime",
+      "kind": "capability",
+      "status": "planned",
+      "description": "Provision supported applications from a validated specification; reconcile observed state.",
+      "requires": [
+        "ci",
+        "spec"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "xr",
+      "label": "Spatial application integration",
+      "kind": "capability",
+      "status": "unverified",
+      "description": "Compare feasible OpenXR-compatible paths for displaying and interacting with applications.",
+      "requires": [
+        "repo"
+      ],
+      "issue": 2,
+      "alternatives": [
+        "WayVR / Linux application composition",
+        "Remote rendering and streaming",
+        "Native engine integration"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "interface-test",
+      "label": "Independent browser validation",
+      "kind": "capability",
+      "status": "unverified",
+      "description": "Test mobile, keyboard, reduced motion and composer behavior.",
+      "requires": [
+        "signal"
+      ],
+      "issue": 3,
+      "evidence": []
+    },
+    {
+      "id": "leases",
+      "label": "Opt-in contributor task leases",
+      "kind": "capability",
+      "status": "planned",
+      "description": "Specify voluntary claims, expiry, checkpoints, withdrawal and independent verification.",
+      "requires": [
+        "repo"
+      ],
+      "issue": 4,
+      "evidence": []
+    },
+    {
+      "id": "continuity",
+      "label": "Recoverable application state",
+      "kind": "capability",
+      "status": "planned",
+      "description": "Prove persistence and restoration for supported runtime components.",
+      "requires": [
+        "capsule"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "mvr",
+      "label": "Minimum viable reality",
+      "kind": "objective",
+      "status": "planned",
+      "description": "Instantiate a persistent environment of supported applications from a declarative specification.",
+      "requires": [
+        "capsule",
+        "continuity"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "immersive",
+      "label": "Inhabitable computation",
+      "kind": "objective",
+      "status": "planned",
+      "description": "Expose the minimum viable reality through a tested immersive interface.",
+      "requires": [
+        "mvr",
+        "xr"
+      ],
+      "evidence": []
+    }
+  ]
+}
