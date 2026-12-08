@@ -47,6 +47,17 @@ BlendR proposes computational coordination of an open, opt-in contributor networ
 | Symbiosis | Voluntary contributor coordination | Protocol design |
 | SIGNAL | Public learning and exploration interface | Interactive introduction and public issue integration implemented |
 
+## Operation Convergence — read-only planning
+
+The [TaskSpec registry](registry/tasks.json) links bounded work packages to graph nodes. The [frontier planner](blendr_core/frontier.py) ranks graph-ready tasks by distinct downstream unresolved nodes and explicit heuristic feasibility, information and resource estimates.
+
+```sh
+python3 -m blendr_core.frontier
+python3 -m unittest discover -s tests -v
+```
+
+Graph-ready is not dispatch-ready: the planner never grants execution authority, selects a provider or changes capability state. The downstream count measures potentially affected nodes, not guaranteed unlocks. Estimates are provisional ordinal heuristics. The [CI workflow](.github/workflows/convergence.yml) is configured for standard hosted runners with read-only repository permissions and a five-minute job limit; remote execution has not yet been verified.
+
 ## Where to start
 
 - [Read the contribution guide](CONTRIBUTING.md).
