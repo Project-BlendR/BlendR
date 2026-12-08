@@ -1,0 +1,327 @@
+{
+  "version": "0.1.0",
+  "tasks": [
+    {
+      "id": "task-ci",
+      "resolves": "ci",
+      "objective": "Validate constrained remote container execution",
+      "requires": [
+        "authorized_linux_runner",
+        "container_runtime"
+      ],
+      "acceptance": [
+        "benign_container_executed",
+        "resource_limits_observed",
+        "network_isolation_tested",
+        "logs_and_runtime_metadata_recorded"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "alternative_authorized_runner",
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 4,
+        "information": 5,
+        "compute": 2,
+        "human": 1,
+        "time": 2
+      },
+      "issue": 1
+    },
+    {
+      "id": "task-spec",
+      "resolves": "spec",
+      "objective": "Integrate and reproduce WorldSpec v0.1",
+      "requires": [
+        "first_light_source",
+        "python"
+      ],
+      "acceptance": [
+        "source_integrated",
+        "deterministic_plans_reproduced",
+        "negative_validation_tests_pass"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 3,
+        "information": 4,
+        "compute": 1,
+        "human": 1,
+        "time": 2
+      }
+    },
+    {
+      "id": "task-signal",
+      "resolves": "signal",
+      "objective": "Validate the public learning interface",
+      "requires": [
+        "browser",
+        "published_or_locally_served_site"
+      ],
+      "acceptance": [
+        "composer_and_navigation_tested",
+        "keyboard_and_mobile_review_recorded",
+        "deployment_status_recorded"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 4,
+        "information": 3,
+        "compute": 1,
+        "human": 2,
+        "time": 2
+      },
+      "issue": 3
+    },
+    {
+      "id": "task-xr",
+      "resolves": "xr",
+      "objective": "Compare spatial application integration paths",
+      "requires": [
+        "public_technical_documentation"
+      ],
+      "acceptance": [
+        "sources_and_licenses_recorded",
+        "platform_constraints_compared",
+        "integration_gaps_identified"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 4,
+        "information": 3,
+        "compute": 1,
+        "human": 1,
+        "time": 3
+      },
+      "issue": 2
+    },
+    {
+      "id": "task-leases",
+      "resolves": "leases",
+      "objective": "Specify voluntary contributor task leases",
+      "requires": [
+        "protocol_design"
+      ],
+      "acceptance": [
+        "claim_expiry_withdrawal_defined",
+        "conflict_handling_defined",
+        "independent_verification_defined"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 4,
+        "information": 3,
+        "compute": 1,
+        "human": 1,
+        "time": 2
+      },
+      "issue": 4
+    },
+    {
+      "id": "task-interface-test",
+      "resolves": "interface-test",
+      "objective": "Record independently reproduced interface tests",
+      "requires": [
+        "independent_reviewer",
+        "browser"
+      ],
+      "acceptance": [
+        "reproduction_steps_recorded",
+        "expected_actual_results_recorded"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 3,
+        "information": 3,
+        "compute": 1,
+        "human": 3,
+        "time": 2
+      },
+      "issue": 3
+    },
+    {
+      "id": "task-capsule",
+      "resolves": "capsule",
+      "objective": "Execute a validated specification in supported isolation",
+      "requires": [
+        "authorized_container_runner",
+        "worldspec"
+      ],
+      "acceptance": [
+        "supported_workload_started",
+        "observed_state_recorded",
+        "unauthorized_request_rejected"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 3,
+        "information": 5,
+        "compute": 3,
+        "human": 1,
+        "time": 3
+      }
+    },
+    {
+      "id": "task-continuity",
+      "resolves": "continuity",
+      "objective": "Verify recoverable application state",
+      "requires": [
+        "capsule_runtime",
+        "authorized_storage"
+      ],
+      "acceptance": [
+        "state_saved",
+        "workload_restored",
+        "restored_state_compared"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 3,
+        "information": 4,
+        "compute": 2,
+        "human": 1,
+        "time": 3
+      }
+    },
+    {
+      "id": "task-mvr",
+      "resolves": "mvr",
+      "objective": "Demonstrate minimum viable reality",
+      "requires": [
+        "capsule_runtime",
+        "state_recovery"
+      ],
+      "acceptance": [
+        "three_supported_applications_provisioned",
+        "recovery_demonstrated"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 3,
+        "information": 5,
+        "compute": 3,
+        "human": 1,
+        "time": 4
+      }
+    },
+    {
+      "id": "task-immersive",
+      "resolves": "immersive",
+      "objective": "Test immersive access to the minimum viable reality",
+      "requires": [
+        "validated_mvr",
+        "authorized_xr_runtime"
+      ],
+      "acceptance": [
+        "interactive_application_surface_demonstrated",
+        "latency_and_limitations_recorded"
+      ],
+      "limits": {
+        "max_expenditure_eur": 0,
+        "max_attempts": 3,
+        "parallelism": 2,
+        "timeout_seconds": 900,
+        "privilege_escalation": false
+      },
+      "fallback": [
+        "opt_in_contribution",
+        "record_unresolved"
+      ],
+      "estimates": {
+        "feasibility": 2,
+        "information": 5,
+        "compute": 4,
+        "human": 3,
+        "time": 5
+      }
+    }
+  ]
+}
