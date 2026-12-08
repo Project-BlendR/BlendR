@@ -6,9 +6,9 @@ Imagine putting on a VR headset and saying: *"Take me to an orbital research sta
 
 BlendR is an open engineering project aiming to turn such intentions into executable, persistent environments by connecting existing applications, containers, virtual machines, simulations, agents and immersive interfaces. It is not a new game engine or a replacement for existing software.
 
-## First Contact / SIGNAL v0.1
+## First Contact / SIGNAL v0.2
 
-Explore the [interactive introduction source](docs/index.html) (download the HTML and open it in a browser to try it locally). The site contains a rule-based world composer, architecture explorer, project roadmap and contribution pathways. It uses no external scripts or inference services.
+Explore the [interactive introduction source](docs/index.html) (download the HTML and open it in a browser to try it locally). The site contains a rule-based world composer, architecture explorer, project roadmap and contribution pathways. It uses no external scripts or inference services. The Observatory links to four actual contribution issues and offers an optional public GitHub API refresh.
 
 **This README is the public introduction while the hosted site is pending activation.** The planned GitHub Pages publishing source is `main /docs`.
 
@@ -43,7 +43,7 @@ BlendR proposes computational coordination of an open, opt-in contributor networ
 | Bootstrap | Reproducible execution infrastructure | Public repository established; remote execution unverified |
 | Mycelium | Resolve missing capabilities and investigate alternatives | Research |
 | Symbiosis | Voluntary contributor coordination | Protocol design |
-| SIGNAL | Public learning and exploration interface | Static interactive introduction implemented |
+| SIGNAL | Public learning and exploration interface | Interactive introduction and public issue integration implemented |
 
 ## Where to start
 
@@ -57,4 +57,4 @@ No technical background or VR headset is required to learn about the project. Us
 
 Experimental. No deployed world runtime, autonomous software provisioning, live AI composer or automated contributor allocation is claimed. SIGNAL demonstrates the concept through deterministic local rules, not actual execution. Never submit private data or credentials to public project channels.
 
-Intended software license: Apache-2.0; full license file pending.
+Software license: [Apache-2.0](LICENSE).
