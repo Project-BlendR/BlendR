@@ -32,7 +32,7 @@
       "label": "Remote isolated execution",
       "kind": "capability",
       "status": "unverified",
-      "description": "Prove a constrained benign container run, record logs and actual runtime properties.",
+      "description": "Hosted Python CI verified separately. Prove a constrained benign container run, record logs and actual runtime properties.",
       "requires": [
         "repo"
       ],
@@ -142,6 +142,20 @@
         "xr"
       ],
       "evidence": []
+    },
+    {
+      "id": "ci-python",
+      "label": "Hosted Python CI execution",
+      "kind": "capability",
+      "status": "validated",
+      "description": "GitHub-hosted CI executed the graph and frontier Python test suites and generated the planning output. Container execution is a separate, unverified capability.",
+      "requires": [
+        "repo"
+      ],
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/3597be7435a8eae465c306c5bf6260af00c3d705",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48084201516"
+      ]
     }
   ]
 }
