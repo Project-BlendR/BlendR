@@ -30,4 +30,4 @@ These are proposed opportunities, not currently assigned work or promises of pai
 - Keep security-sensitive reports out of public issues; request a private reporting channel without disclosing details.
 - Automated contributor allocation is a design goal, not a deployed service.
 
-The intended software license is Apache-2.0. The full license file is pending; clarify licensing before submitting substantive code contributions.
+Software contributions are licensed under [Apache-2.0](LICENSE). Submit only work you are authorized to contribute.
