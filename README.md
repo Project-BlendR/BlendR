@@ -2,24 +2,59 @@
 
 **Computation should be inhabitable.**
 
-BlendR is an open engineering project exploring natural-language composition of executable environments: applications, containers, simulations, agents and immersive interfaces.
+Imagine putting on a VR headset and saying: *"Take me to an orbital research station. Give me a browser, a terminal, a Python environment, and an assistant. Keep everything available tomorrow."*
 
-## Architecture
+BlendR is an open engineering project aiming to turn such intentions into executable, persistent environments by connecting existing applications, containers, virtual machines, simulations, agents and immersive interfaces. It is not a new game engine or a replacement for existing software.
 
-Intent → WorldSpec → capability resolution → authorized execution → spatial composition → persistent state.
+## First Contact / SIGNAL v0.1
 
-The initial target is a headless, deterministic execution plan. VR rendering is a subsequent integration, not a prerequisite.
+Explore the [interactive introduction source](docs/index.html) (download the HTML and open it in a browser to try it locally). The site contains a rule-based world composer, architecture explorer, project roadmap and contribution pathways. It uses no external scripts or inference services.
 
-## Operations
+**This README is the public introduction while the hosted site is pending activation.** The planned GitHub Pages publishing source is `main /docs`.
 
-- First Light — declarative world specifications and deterministic planning.
-- Bootstrap — reproducible execution infrastructure.
-- Mycelium — recursive research into missing capabilities.
-- Symbiosis — voluntary contributor coordination and independent validation.
-- Signal — proposed interactive public interface.
+## How would BlendR work?
 
-## Status
+```mermaid
+flowchart LR
+    A[Describe a world] --> B[WorldSpec]
+    B --> C[Capability resolution]
+    C --> D[Authorized execution]
+    D --> E[Spatial composition]
+    E <--> F[Persistent state]
+```
 
-Experimental; no deployed world runtime or autonomous provisioning service yet. Contributions will be organized around reproducible tasks and independent verification. Never submit credentials or private information to this repository.
+| Layer | Responsibility |
+| --- | --- |
+| WorldSpec | Declarative contract for the environment and its requirements |
+| Capability graph | Discover suitable providers and expose unresolved dependencies |
+| Capsule | Provision and verify isolated applications and execution environments |
+| Spatial bridge | Make application surfaces and state accessible within an immersive world |
+| Continuity | Preserve and restore compatible state and artifacts |
 
-Software licensing: Apache-2.0 (license file pending).
+Candidate integrations include OpenXR, OpenUSD, Godot, OCI containers, virtual machines and interchangeable inference providers. Their interoperability is an engineering problem, not an established result. Compatibility depends on platform, architecture, resources and permissions.
+
+## The organization is part of the experiment
+
+BlendR proposes computational coordination of an open, opt-in contributor network. Human contributors, software, models and authorized infrastructure can supply different capabilities through a common task and verification protocol. Human stewards retain legal, financial and permission authority.
+
+| Operation | Purpose | Current stage |
+| --- | --- | --- |
+| First Light | Deterministic world specification and planning | Initial prototype reported; repository integration pending |
+| Bootstrap | Reproducible execution infrastructure | Public repository established; remote execution unverified |
+| Mycelium | Resolve missing capabilities and investigate alternatives | Research |
+| Symbiosis | Voluntary contributor coordination | Protocol design |
+| SIGNAL | Public learning and exploration interface | Static interactive introduction implemented |
+
+## Where to start
+
+- [Read the contribution guide](CONTRIBUTING.md).
+- [Browse issues or propose a contribution](https://github.com/Project-BlendR/BlendR/issues).
+- [Inspect the history](https://github.com/Project-BlendR/BlendR/commits/main/).
+
+No technical background or VR headset is required to learn about the project. Useful contributions include research, testing, accessibility and documentation.
+
+## Status and boundaries
+
+Experimental. No deployed world runtime, autonomous software provisioning, live AI composer or automated contributor allocation is claimed. SIGNAL demonstrates the concept through deterministic local rules, not actual execution. Never submit private data or credentials to public project channels.
+
+Intended software license: Apache-2.0; full license file pending.
