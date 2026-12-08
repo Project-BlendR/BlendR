@@ -6,9 +6,11 @@ Imagine putting on a VR headset and saying: *"Take me to an orbital research sta
 
 BlendR is an open engineering project aiming to turn such intentions into executable, persistent environments by connecting existing applications, containers, virtual machines, simulations, agents and immersive interfaces. It is not a new game engine or a replacement for existing software.
 
-## First Contact / SIGNAL v0.2
+## First Contact / SIGNAL v0.3
 
 Explore the [interactive introduction source](docs/index.html) (download the HTML and open it in a browser to try it locally). The site contains a rule-based world composer, architecture explorer, project roadmap and contribution pathways. It uses no external scripts or inference services. The Observatory links to four actual contribution issues and offers an optional public GitHub API refresh.
+
+The [CapabilityGraph](docs/capability-graph.json) now records objectives, prerequisites, evidence and links to contribution tasks; its [interactive explorer](docs/capability-graph.html) can be served locally from `docs/` using `python -m http.server 8000`. See the [schema](protocol/capability-graph.schema.json). It is a manually maintained public snapshot, not an automated capability resolver.
 
 **This README is the public introduction while the hosted site is pending activation.** The planned GitHub Pages publishing source is `main /docs`.
 
