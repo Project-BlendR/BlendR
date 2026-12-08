@@ -42,7 +42,7 @@ BlendR proposes computational coordination of an open, opt-in contributor networ
 | Operation | Purpose | Current stage |
 | --- | --- | --- |
 | First Light | Deterministic world specification and planning | Initial prototype reported; repository integration pending |
-| Bootstrap | Reproducible execution infrastructure | Public repository established; remote execution unverified |
+| Bootstrap | Reproducible execution infrastructure | Public repository and hosted Python CI established; container isolation unverified |
 | Mycelium | Resolve missing capabilities and investigate alternatives | Research |
 | Symbiosis | Voluntary contributor coordination | Protocol design |
 | SIGNAL | Public learning and exploration interface | Interactive introduction and public issue integration implemented |
@@ -56,7 +56,7 @@ python3 -m blendr_core.frontier
 python3 -m unittest discover -s tests -v
 ```
 
-Graph-ready is not dispatch-ready: the planner never grants execution authority, selects a provider or changes capability state. The downstream count measures potentially affected nodes, not guaranteed unlocks. Estimates are provisional ordinal heuristics. The [CI workflow](.github/workflows/convergence.yml) is configured for standard hosted runners with read-only repository permissions and a five-minute job limit; remote execution has not yet been verified.
+Graph-ready is not dispatch-ready: the planner never grants execution authority, selects a provider or changes capability state. The downstream count measures potentially affected nodes, not guaranteed unlocks. Estimates are provisional ordinal heuristics. The [CI workflow](.github/workflows/convergence.yml) is configured for standard hosted runners with read-only repository permissions and a five-minute job limit; [Hosted Python execution was verified: 15 tests passed and the frontier output was generated](https://github.com/Project-BlendR/BlendR/actions/runs/48084201516). Isolated container execution remains unverified.
 
 ## Where to start
 
