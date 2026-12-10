@@ -1,5 +1,8 @@
 """End-to-end fixed application + actual Chromium + process restart checks."""
 import json
+import base64
+import secrets
+import ssl
 import os
 from pathlib import Path
 import shutil
@@ -12,11 +15,11 @@ import time
 import urllib.error
 import urllib.request
 
-def http(url,body=None,headers=None):
+def http(url,body=None,headers=None,context=None):
     data=None if body is None else json.dumps(body).encode()
     h={} if headers is None else dict(headers)
     if data is not None: h["Content-Type"]="application/json"
-    with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=h),timeout=10) as r:
+    with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=h),timeout=10,context=context) as r:
         return json.load(r)
 def port():
     with socket.socket() as s:
@@ -50,9 +53,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="blendr-room-") as tmp:
         path=Path(tmp)/"state"; app=None; chrome=None; sid=None
         log=(Path(tmp)/"runtime.log").open("w+"); driverlog=(Path(tmp)/"driver.log").open("w+")
-        def launch(pull):
+        def launch(pull,extra=()):
             args=[sys.executable,"-m","blendr_core.room","--state",str(path),"--port",str(p)]
             if pull:args.append("--pull-images")
+            args.extend(extra)
             return subprocess.Popen(args,stdout=log,stderr=log)
         def ready():
             if app.poll() is not None: raise RuntimeError("runtime exited")
@@ -91,6 +95,35 @@ def main():
             stop(app);app=None
             app=launch(False);after=wait(ready,60)
             check(before==after and after["scene"]=="ocean","new runtime process restores all application and scene state")
+            stop(app);app=None
+            # The certificate is generated solely for this test and trusted explicitly
+            # by this test client. Production clients must trust their own certificate.
+            cert,key,tokenfile=(Path(tmp)/name for name in ("cert.pem","key.pem","token"))
+            token=secrets.token_urlsafe(32)
+            tokenfile.write_text(token);tokenfile.chmod(0o600)
+            subprocess.run(["openssl","req","-x509","-newkey","rsa:2048","-nodes",
+                "-keyout",str(key),"-out",str(cert),"-days","1","-subj","/CN=127.0.0.1",
+                "-addext","subjectAltName=IP:127.0.0.1"],check=True,capture_output=True)
+            app=launch(False,["--tls-cert",str(cert),"--tls-key",str(key),
+                             "--hostname","127.0.0.1","--token-file",str(tokenfile)])
+            secure=f"https://127.0.0.1:{p}"
+            ctx=ssl.create_default_context(cafile=str(cert))
+            auth={"Authorization":"Basic "+base64.b64encode(("blendr:"+token).encode()).decode()}
+            check(wait(lambda:http(secure+"/api/state",headers=auth,context=ctx))==after,
+                  "authenticated TLS restores room")
+            for headers,expected,label in [({},401,"TLS missing credentials denied"),
+                ({"Authorization":"Basic Ymx lbmRyOmJhZA==".replace(" ","")},401,"TLS wrong credentials denied"),
+                ({**auth,"Host":"untrusted.invalid"},403,"TLS incorrect host denied")]:
+                try:http(secure+"/api/state",headers=headers,context=ctx)
+                except urllib.error.HTTPError as e:check(e.code==expected,label)
+                else:raise AssertionError(label)
+            try:http(secure+"/api/action",{"action":"terminal"},
+                {**auth,"Origin":"https://untrusted.invalid","X-BlendR-Local":"1"},ctx)
+            except urllib.error.HTTPError as e:check(e.code==403,"TLS cross-origin mutation denied")
+            else:raise AssertionError("TLS cross-origin mutation accepted")
+            actual=http(secure+"/api/action",{"action":"terminal"},
+                {**auth,"Origin":secure,"X-BlendR-Local":"1"},ctx)
+            check(actual["terminal"]=="2","authenticated TLS mutation invokes workload")
             print("FIRST_ROOM_E2E_PASS",flush=True)
         finally:
             if sid:
