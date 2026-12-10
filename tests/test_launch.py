@@ -36,3 +36,9 @@ class LaunchTests(unittest.TestCase):
                 self.assertNotEqual(blocked.returncode,0)
             allowed=subprocess.run([sys.executable,"-c",script,name],capture_output=True,timeout=10)
             self.assertEqual(allowed.returncode,0,allowed.stderr.decode(errors="replace"))
+
+    @patch.dict(os.environ,{"DOCKER_CONTEXT":"remote","DOCKER_HOST":"unix:///var/run/docker.sock"},clear=True)
+    @patch("blendr_core.launch.run",return_value="ssh://remote")
+    def test_context_precedes_host(self,run):
+        with self.assertRaisesRegex(ValueError,"local"):launch.check_local_engine()
+        self.assertEqual(run.call_args.args[-1],"remote")
