@@ -71,7 +71,7 @@ def main():
         def ready():
             if app.poll() is not None: raise RuntimeError("runtime exited")
             return http(base+"/api/state")
-        def send(body,origin=base):return http(base+"/api/action",body,{"Origin":origin,"X-BlendR-Local":"1"})
+        def send(body,origin=base):return http(base+"/api/action",body,{"Origin":origin,"X-BlendR-Local":"1","X-BlendR-Revision":http(base+"/api/session")["revision"]})
         def execute(script):
             return http(wd+"/session/"+sid+"/execute/sync",{"script":script,"args":[]})["value"]
         try:
@@ -84,6 +84,9 @@ def main():
             try:send({"action":"shell","command":"id"})
             except urllib.error.HTTPError as e:check(e.code==400,"arbitrary shell denied")
             else:raise AssertionError("arbitrary shell accepted")
+            try:http(base+"/api/action",{"action":"terminal"},{"Origin":base,"X-BlendR-Local":"1"})
+            except urllib.error.HTTPError as e:check(e.code==428,"unversioned mutation rejected")
+            else:raise AssertionError("unversioned mutation accepted")
             chrome=subprocess.Popen([driver,"--port="+str(dp),"--allowed-ips=127.0.0.1"],stdout=driverlog,stderr=driverlog)
             wait(lambda:http(wd+"/status")["value"]["ready"])
             s=http(wd+"/session",{"capabilities":{"alwaysMatch":{"browserName":"chrome","goog:chromeOptions":{"args":["--headless","--window-size=1280,900","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--disable-background-networking","--no-first-run"]}}}})
@@ -139,6 +142,15 @@ def main():
             check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='51360'")),"simulated controller ray invokes real Python workload")
             execute("document.querySelector('#xr').click()")
             check(wait(lambda:execute("return document.querySelector('#xr').textContent==='Enter VR'")),"simulated XR exits to desktop")
+            # The device API is simulated; rendering and workload execution are real.
+            execute("window.__testPad={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:[{pressed:false},{pressed:false}]};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__testPad]});document.querySelector('#gamepad').disabled=false;document.querySelector('#gamepad').click();document.querySelector('#reset-view').click()")
+            execute("window.__testPad.axes[1]=-1")
+            check(wait(lambda:execute("return JSON.parse(document.querySelector('#world').dataset.pose).pos[2]<-.15")),"simulated gamepad axes move real camera")
+            execute("window.__testPad.axes[1]=0;document.querySelector('#reset-view').click();document.querySelector('#n').value='65'")
+            wait(lambda:execute("return !!gamepadPrevious && !busy"))
+            execute("window.__testPad.buttons[0].pressed=true")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='2080'")),"simulated gamepad selects live application")
+            execute("window.__testPad.buttons[0].pressed=false;document.querySelector('#gamepad').click();document.querySelector('#reset-view').click()")
             # First-class desktop input uses the real browser and runtime.
             execute("document.querySelector('#desktop').click();document.querySelector('#world').dispatchEvent(new KeyboardEvent('keydown',{key:'w'}))")
             check(wait(lambda:execute("return document.body.classList.contains('desktop-mode') && JSON.parse(document.querySelector('#world').dataset.pose).pos[2]<-.15")),"desktop continuous keyboard locomotion")
@@ -259,8 +271,9 @@ def main():
                 {**auth,"Origin":"https://untrusted.invalid","X-BlendR-Local":"1"},ctx)
             except urllib.error.HTTPError as e:check(e.code==403,"TLS cross-origin mutation denied")
             else:raise AssertionError("TLS cross-origin mutation accepted")
+            observed=http(secure+"/api/session",headers=auth,context=ctx)
             actual=http(secure+"/api/action",{"action":"terminal"},
-                {**auth,"Origin":secure,"X-BlendR-Local":"1"},ctx)
+                {**auth,"Origin":secure,"X-BlendR-Local":"1","X-BlendR-Revision":observed["revision"]},ctx)["state"]
             check(actual["terminal"]=="2","authenticated TLS mutation invokes workload")
             # Verified TLS is mandatory for remote semantic access.
             sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
