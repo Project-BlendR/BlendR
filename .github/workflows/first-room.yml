@@ -1,0 +1,25 @@
+name: First Room end-to-end
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'blendr_core/room.py'
+      - 'room/**'
+      - 'tests/room_e2e.py'
+      - '.github/workflows/first-room.yml'
+permissions:
+  contents: read
+concurrency:
+  group: first-room
+  cancel-in-progress: false
+jobs:
+  e2e:
+    if: github.repository == 'Project-BlendR/BlendR' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - run: python3 tests/room_e2e.py
