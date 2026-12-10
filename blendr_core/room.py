@@ -7,6 +7,9 @@ import ipaddress
 import ssl
 import stat
 import math
+import hashlib
+import html
+from urllib.parse import parse_qs
 import json
 import os
 if os.name == 'nt': import msvcrt
@@ -29,6 +32,16 @@ ROLES={
     "web":(BUSYBOX,["httpd","-f","-p","127.0.0.1:8080","-h","/tmp"])}
 ASSETS={"/":"room.html","/room.js":"room.js","/room.css":"room.css"}
 MAX_BODY=4096
+PROTOCOL="blendr.access/1"
+
+class StateConflict(ValueError): pass
+
+def state_tag(snapshot):
+    return hashlib.sha256(json.dumps(snapshot,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+
+def envelope(snapshot):
+    return {"protocol":PROTOCOL,"revision":state_tag(snapshot),"state":snapshot}
+
 DEFAULT_LAYOUT={role:{"x":(i-1)*1.8,"y":0.0,"scale":1.0} for i,role in enumerate(("terminal","python","web"))}
 
 def layout_item(value):
@@ -90,6 +103,8 @@ class Room:
         self.lockfile=(self.path/"room.lock").open("a+")
         self.ids={}
         self.mutex=threading.RLock()
+        self.cached=None;self.cached_at=0
+        self.form_token=secrets.token_urlsafe(32)
         try:
             lock_room(self.lockfile)
             meta=self.path/"room.json"
@@ -154,9 +169,17 @@ class Room:
             return {"scene":self.meta["scene"],"terminal":self.exec("terminal","cat","/tmp/count"),
                 "python":self.exec("python","cat","/tmp/result"),"web":self.read_web(),
                 "running":running,"plan":self.plan["inputsSha256"],"layout":{k:dict(v) for k,v in self.meta["layout"].items()}}
-    def action(self,body):
+    def observe(self):
+        """Coalesce concurrent read-only client observations, never retry mutations."""
+        with self.mutex:
+            if self.cached is None or time.monotonic()-self.cached_at>=1:
+                self.cached=self.snapshot();self.cached_at=time.monotonic()
+            return envelope(self.cached)
+    def action(self,body,expected=None):
         action,value=validate_action(body)
         with self.mutex:
+            if expected is not None and expected!=state_tag(self.snapshot()): raise StateConflict("world state changed; review and explicitly resubmit")
+            self.cached=None
             if action=="terminal":
                 self.exec("terminal","sh","-ec",'n=$(cat /tmp/count); test "$n" -lt 1000000; printf "%s" "$((n+1))" >/tmp/count')
             elif action=="python":
@@ -170,13 +193,41 @@ class Room:
                 role,item=value;self.meta["layout"][role]=item;self.save_meta()
             elif action=="reset-layout":
                 self.meta["layout"]={k:dict(v) for k,v in DEFAULT_LAYOUT.items()};self.save_meta()
-            return self.snapshot()
+            result=self.snapshot();self.cached=result;self.cached_at=time.monotonic()
+            return result
     def close(self):
         for cid in reversed(list(self.ids.values())):
             try: docker("rm","-f",cid)
             except (subprocess.SubprocessError,OSError): pass
         self.ids.clear()
         self.lockfile.close()
+
+def lite_page(observation,csrf):
+    s=observation["state"];rev=observation["revision"]
+    esc=lambda v:html.escape(str(v),quote=True)
+    def form(action,fields,button):
+        return ('<form method="post" action="/lite/action"><input type="hidden" name="csrf" value="'+esc(csrf)+
+                '"><input type="hidden" name="revision" value="'+esc(rev)+'"><input type="hidden" name="action" value="'+esc(action)+'">'+
+                fields+'<button type="submit">'+esc(button)+'</button></form>')
+    content='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BlendR / Lite</title><link rel="stylesheet" href="/room.css"><body><header><strong>BlendR / Lite</strong><a href="/">Adaptive 3D client</a></header><main class="controls"><h1>World state</h1><p>Text and form interface. No scripts, GPU or headset required.</p>'''
+    content+='<p>Scene: <strong>'+esc(s["scene"])+'</strong> · <a href="/lite">Refresh state</a></p>'
+    content+='<div class="cards"><article><h2>Terminal</h2><output>'+esc(s["terminal"])+'</output>'+form("terminal","","Increment")+'</article>'
+    content+='<article><h2>Python</h2><output>'+esc(s["python"])+'</output>'+form("python",'<label for="n">Sum integers below</label><input id="n" name="n" type="number" min="0" max="10000" value="100" required>',"Compute")+'</article>'
+    content+='<article><h2>Local web</h2><output>'+esc(s["web"])+'</output>'+form("web",'<label for="note">Note</label><input id="note" name="note" maxlength="160" required>',"Publish")+'</article></div>'
+    content+=form("intent",'<label for="scene">Scene description</label><input id="scene" name="text" maxlength="400" required>',"Change scene")
+    content+=form("reset-layout","","Reset shared layout")+'<p>Changes affect the same running world as all other clients. Stale forms are rejected. Camera position is device-local.</p></main></body></html>'
+    return content.encode("utf-8")
+
+def lite_action(raw,csrf):
+    fields=parse_qs(raw.decode("utf-8"),strict_parsing=True,keep_blank_values=True,max_num_fields=6)
+    if any(len(v)!=1 for v in fields.values()): raise ValueError("duplicate form field")
+    values={k:v[0] for k,v in fields.items()}
+    if not hmac.compare_digest(values.pop("csrf","").encode("utf-8"),csrf.encode("ascii")): raise PermissionError("form token rejected")
+    revision=values.pop("revision","")
+    if not re.fullmatch(r"[0-9a-f]{64}",revision): raise ValueError("invalid revision")
+    if values.get("action")=="python": values["n"]=int(values.get("n",""))
+    validate_action(values)
+    return values,revision
 
 def handler(room, secure_origin=None, token=None):
     class Handler(BaseHTTPRequestHandler):
@@ -204,10 +255,16 @@ def handler(room, secure_origin=None, token=None):
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("X-Frame-Options","DENY")
             self.send_header("Referrer-Policy","no-referrer")
-            self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
             self.end_headers();self.wfile.write(body)
         def do_GET(self):
             if not self.permitted(): return
+            if self.path in ("/api/session","/lite"):
+                try:
+                    observed=room.observe()
+                    if self.path=="/lite": return self.send(200,lite_page(observed,room.form_token),"text/html; charset=utf-8")
+                    return self.send(200,observed)
+                except (RuntimeError,subprocess.SubprocessError,OSError): return self.send(503,{"error":"runtime unavailable; inspect the local operator logs"})
             if self.path=="/api/state":
                 try: return self.send(200,room.snapshot())
                 except (RuntimeError,subprocess.SubprocessError,OSError): return self.send(503,{"error":"runtime unavailable; inspect the local operator logs"})
@@ -219,6 +276,21 @@ def handler(room, secure_origin=None, token=None):
         def do_POST(self):
             if not self.permitted(): return
             origin=secure_origin or "http://"+str(self.headers.get("Host"))
+            if self.path=="/lite/action":
+                if self.headers.get("Origin") not in (None,origin) or self.headers.get("Sec-Fetch-Site") not in (None,"same-origin"):
+                    return self.send(403,{"error":"same-origin local forms only"})
+                if self.headers.get("Content-Type")!="application/x-www-form-urlencoded": return self.send(415,{"error":"form required"})
+                try:
+                    n=int(self.headers.get("Content-Length","-1"))
+                    if not 0<n<=MAX_BODY: return self.send(413,{"error":"invalid body size"})
+                    self.connection.settimeout(5)
+                    body,revision=lite_action(self.rfile.read(n),room.form_token)
+                    room.action(body,revision)
+                    self.send_response(303);self.send_header("Location","/lite");self.send_header("Content-Length","0");self.send_header("Cache-Control","no-store");self.end_headers();return
+                except StateConflict: return self.send(409,b'<p>World changed. <a href="/lite">Review current state</a> and explicitly submit again.</p>',"text/html; charset=utf-8")
+                except PermissionError: return self.send(403,{"error":"form token rejected"})
+                except (ValueError,UnicodeError,TimeoutError): return self.send(400,{"error":"invalid form"})
+                except (RuntimeError,subprocess.SubprocessError,OSError): return self.send(503,{"error":"runtime unavailable; no automatic retry"})
             if (self.headers.get("Origin")!=origin
                 or self.headers.get("X-BlendR-Local")!="1" or self.headers.get("Sec-Fetch-Site") not in (None,"same-origin")):
                 return self.send(403,{"error":"same-origin local requests only"})
@@ -229,7 +301,12 @@ def handler(room, secure_origin=None, token=None):
                 if not 0<n<=MAX_BODY: return self.send(413,{"error":"invalid body size"})
                 self.connection.settimeout(5)
                 body=json.loads(self.rfile.read(n))
-                self.send(200,room.action(body))
+                revision=self.headers.get("X-BlendR-Revision")
+                if revision is None: return self.send(428,{"error":"observe /api/session and supply X-BlendR-Revision"})
+                if not re.fullmatch(r"[0-9a-f]{64}",revision): return self.send(400,{"error":"invalid revision"})
+                result=room.action(body,revision)
+                self.send(200,envelope(result))
+            except StateConflict: self.send(409,{"error":"world changed; refresh and explicitly resubmit"})
             except (ValueError,UnicodeError,TimeoutError): self.send(400,{"error":"invalid or unsupported request"})
             except (RuntimeError,subprocess.SubprocessError,OSError): self.send(503,{"error":"runtime unavailable; no automatic retry"})
     return Handler
@@ -242,7 +319,8 @@ def gateway_config(args):
     if not all(fields): raise ValueError('TLS certificate, key, hostname and token file are all required')
     addr=ipaddress.IPv4Address(args.bind)
     networks=[ipaddress.IPv4Network(x) for x in ('127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')]
-    if not any(addr in n for n in networks): raise ValueError('bind must be a specific loopback or RFC1918 IPv4 address')
+    if getattr(args,'allow_overlay',False): networks.append(ipaddress.IPv4Network('100.64.0.0/10'))
+    if not any(addr in n for n in networks): raise ValueError('bind must be a specific loopback or RFC1918 IPv4 address (or explicitly enabled private overlay)')
     if not re.fullmatch(r'[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?',args.hostname) or '..' in args.hostname:
         raise ValueError('hostname must be a lowercase DNS name or IPv4 address')
     if os.name=="nt": raise ValueError("private TLS gateway currently requires Linux or WSL")
@@ -262,6 +340,7 @@ def main():
     p.add_argument("--open-browser",action="store_true",help="open the local desktop after startup")
     p.add_argument("--pull-images",action="store_true",help="explicitly fetch the two pinned public images")
     p.add_argument("--bind",default="127.0.0.1",help="specific IPv4 address; LAN requires TLS and token")
+    p.add_argument("--allow-overlay",action="store_true",help="allow a specific 100.64/10 private VPN interface with TLS and token; no VPN configuration")
     p.add_argument("--tls-cert",type=Path);p.add_argument("--tls-key",type=Path)
     p.add_argument("--hostname",help="trusted certificate hostname used by browser")
     p.add_argument("--token-file",type=Path,help="private local high-entropy token file")

@@ -14,6 +14,14 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
+from html.parser import HTMLParser
+
+class LiteFields(HTMLParser):
+    def __init__(self): super().__init__(); self.fields={}
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=='input' and a.get('name') in ('csrf','revision'): self.fields[a['name']]=a.get('value')
 
 def http(url,body=None,headers=None,context=None):
     data=None if body is None else json.dumps(body).encode()
@@ -63,7 +71,7 @@ def main():
         def ready():
             if app.poll() is not None: raise RuntimeError("runtime exited")
             return http(base+"/api/state")
-        def send(body,origin=base):return http(base+"/api/action",body,{"Origin":origin,"X-BlendR-Local":"1"})
+        def send(body,origin=base):return http(base+"/api/action",body,{"Origin":origin,"X-BlendR-Local":"1","X-BlendR-Revision":http(base+"/api/session")["revision"]})
         def execute(script):
             return http(wd+"/session/"+sid+"/execute/sync",{"script":script,"args":[]})["value"]
         try:
@@ -76,6 +84,9 @@ def main():
             try:send({"action":"shell","command":"id"})
             except urllib.error.HTTPError as e:check(e.code==400,"arbitrary shell denied")
             else:raise AssertionError("arbitrary shell accepted")
+            try:http(base+"/api/action",{"action":"terminal"},{"Origin":base,"X-BlendR-Local":"1"})
+            except urllib.error.HTTPError as e:check(e.code==428,"unversioned mutation rejected")
+            else:raise AssertionError("unversioned mutation accepted")
             chrome=subprocess.Popen([driver,"--port="+str(dp),"--allowed-ips=127.0.0.1"],stdout=driverlog,stderr=driverlog)
             wait(lambda:http(wd+"/status")["value"]["ready"])
             s=http(wd+"/session",{"capabilities":{"alwaysMatch":{"browserName":"chrome","goog:chromeOptions":{"args":["--headless","--window-size=1280,900","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--disable-background-networking","--no-first-run"]}}}})
@@ -131,6 +142,15 @@ def main():
             check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='51360'")),"simulated controller ray invokes real Python workload")
             execute("document.querySelector('#xr').click()")
             check(wait(lambda:execute("return document.querySelector('#xr').textContent==='Enter VR'")),"simulated XR exits to desktop")
+            # The device API is simulated; rendering and workload execution are real.
+            execute("window.__testPad={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:[{pressed:false},{pressed:false}]};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__testPad]});document.querySelector('#gamepad').disabled=false;document.querySelector('#gamepad').click();document.querySelector('#reset-view').click()")
+            execute("window.__testPad.axes[1]=-1")
+            check(wait(lambda:execute("return JSON.parse(document.querySelector('#world').dataset.pose).pos[2]<-.15")),"simulated gamepad axes move real camera")
+            execute("window.__testPad.axes[1]=0;document.querySelector('#reset-view').click();document.querySelector('#n').value='65'")
+            wait(lambda:execute("return !!gamepadPrevious && !busy"))
+            execute("window.__testPad.buttons[0].pressed=true")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='2080'")),"simulated gamepad selects live application")
+            execute("window.__testPad.buttons[0].pressed=false;document.querySelector('#gamepad').click();document.querySelector('#reset-view').click()")
             # First-class desktop input uses the real browser and runtime.
             execute("document.querySelector('#desktop').click();document.querySelector('#world').dispatchEvent(new KeyboardEvent('keydown',{key:'w'}))")
             check(wait(lambda:execute("return document.body.classList.contains('desktop-mode') && JSON.parse(document.querySelector('#world').dataset.pose).pos[2]<-.15")),"desktop continuous keyboard locomotion")
@@ -173,6 +193,53 @@ def main():
             check(wait(lambda:http(base+"/api/state")["layout"]["python"]["scale"]>1),"desktop resize persists panel scale")
             wait(lambda:execute("return !busy"))
             execute("document.querySelector('#edit-layout').click();document.querySelector('#desktop').click()")
+            # A separate process is a second semantic client of the same runtime.
+            old=http(base+"/api/session")
+            cli=json.loads(subprocess.check_output([sys.executable,"-m","blendr_core.access","--url",base,"state"],text=True))
+            check(cli==old,"independent CLI observes the same world revision")
+            changed=json.loads(subprocess.check_output([sys.executable,"-m","blendr_core.access","--url",base,
+                "--revision",old["revision"],"compute","77"],text=True))
+            check(changed["state"]["python"]=="2926","semantic CLI invokes real isolated Python")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='2926'")),"browser synchronizes independent client mutation")
+            try:http(base+"/api/action",{"action":"python","n":1},{"Origin":base,"X-BlendR-Local":"1","X-BlendR-Revision":old["revision"]})
+            except urllib.error.HTTPError as e:check(e.code==409,"stale client action rejected")
+            else:raise AssertionError("stale action applied")
+            check(http(base+"/api/session")==changed,"conflict leaves current world unchanged")
+            with urllib.request.urlopen(base+"/lite",timeout=10) as response: lite=response.read().decode()
+            fields=LiteFields();fields.feed(lite)
+            check("<script" not in lite and "2926" in lite and set(fields.fields)=={"csrf","revision"},"no-JavaScript text interface reflects real world")
+            def form(values):
+                return urllib.request.urlopen(urllib.request.Request(base+"/lite/action",data=urlencode(values).encode(),
+                    headers={"Content-Type":"application/x-www-form-urlencoded","Origin":base}),timeout=10)
+            try:form({**fields.fields,"csrf":"bad","action":"web","note":"denied"})
+            except urllib.error.HTTPError as e:check(e.code==403,"text form CSRF rejected")
+            else:raise AssertionError("invalid form accepted")
+            with form({**fields.fields,"action":"web","note":"<script>not code</script>"}) as response: lite=response.read().decode()
+            check("&lt;script&gt;not code&lt;/script&gt;" in lite and "<script>" not in lite,"text form executes and escapes user content")
+            check(wait(lambda:execute("return document.querySelector('#web-value').textContent==='<script>not code</script>'")),"browser synchronizes text-only client")
+            # Mobile viewport + native Chrome touch dispatch, not physical phone hardware.
+            def cdp(cmd,params):return http(wd+"/session/"+sid+"/goog/cdp/execute",{"cmd":cmd,"params":params})
+            cdp("Emulation.setDeviceMetricsOverride",{"width":390,"height":844,"deviceScaleFactor":1,"mobile":True})
+            cdp("Emulation.setTouchEmulationEnabled",{"enabled":True,"maxTouchPoints":1})
+            http(wd+"/session/"+sid+"/url",{"url":base})
+            check(wait(lambda:execute("return document.querySelector('#world').dataset.rendered==='true' && document.querySelector('#sync').textContent==='Synchronized'")),"mobile viewport renders live world")
+            check(execute("return getComputedStyle(document.querySelector('#touch-controls')).display!=='none'"),"mobile touch controls exposed")
+            execute("document.querySelector('#reset-view').click();window.scrollTo(0,0)")
+            tx,ty=execute("const r=document.querySelector('#world').getBoundingClientRect();return [r.left+r.width*.5,r.top+r.height*.5]")
+            cdp("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":tx,"y":ty}]})
+            cdp("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":tx+60,"y":ty+20}]})
+            cdp("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+            check(wait(lambda:execute("return Math.abs(JSON.parse(document.querySelector('#world').dataset.pose).yaw)>.05")),"mobile touch drag changes view")
+            execute("document.querySelector('#mode').click()")
+            check(execute("return document.body.classList.contains('flat-mode') && getComputedStyle(document.querySelector('.viewport')).display==='none'"),"low-power mode removes 3D viewport")
+            execute("document.querySelector('#n').value='88';document.querySelector('#python').requestSubmit()")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='3828'")),"2D mode invokes real Python workload")
+            # Force absence of WebGL at the browser API boundary.
+            cdp("Page.addScriptToEvaluateOnNewDocument",{"source":"const oldGet=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t==='webgl'?null:oldGet.call(this,t,...a)}"})
+            http(wd+"/session/"+sid+"/url",{"url":base})
+            check(wait(lambda:execute("return document.body.classList.contains('flat-mode') && document.querySelector('#python-value').textContent==='3828'")),"automatic non-WebGL fallback keeps application state")
+            execute("document.querySelector('#prompt').value='ocean';document.querySelector('#intent').requestSubmit()")
+            check(wait(lambda:execute("return document.querySelector('#sync').textContent==='Synchronized' && document.querySelector('#feedback').textContent==='Verified runtime response.'")),"non-WebGL client can mutate scene")
             before=http(base+"/api/state")
             stop(app);app=None
             app=launch(False);after=wait(ready,60)
@@ -204,9 +271,59 @@ def main():
                 {**auth,"Origin":"https://untrusted.invalid","X-BlendR-Local":"1"},ctx)
             except urllib.error.HTTPError as e:check(e.code==403,"TLS cross-origin mutation denied")
             else:raise AssertionError("TLS cross-origin mutation accepted")
+            observed=http(secure+"/api/session",headers=auth,context=ctx)
             actual=http(secure+"/api/action",{"action":"terminal"},
-                {**auth,"Origin":secure,"X-BlendR-Local":"1"},ctx)
+                {**auth,"Origin":secure,"X-BlendR-Local":"1","X-BlendR-Revision":observed["revision"]},ctx)["state"]
             check(actual["terminal"]=="2","authenticated TLS mutation invokes workload")
+            # Verified TLS is mandatory for remote semantic access.
+            sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+            from blendr_core.access import Client
+            remote=Client(secure,token,str(cert));seen=remote.observe()
+            check(seen["state"]==actual,"authenticated semantic client observes same TLS world")
+            check(remote.act({"action":"python","n":10},seen["revision"])["state"]["python"]=="45","authenticated semantic client mutates real workload")
+            # Distinct network namespace, private internal Docker bridge, no Internet listener.
+            stop(app);app=None
+            net="blendr-access-test-"+secrets.token_hex(5)
+            subprocess.run(["docker","network","create","--internal",net],check=True,capture_output=True,timeout=20)
+            try:
+                network=json.loads(subprocess.check_output(["docker","network","inspect",net],text=True))[0]
+                gateway=network["IPAM"]["Config"][0]["Gateway"]
+                lan_cert,lan_key=Path(tmp)/"lan-cert.pem",Path(tmp)/"lan-key.pem"
+                subprocess.run(["openssl","req","-x509","-newkey","rsa:2048","-nodes",
+                    "-keyout",str(lan_key),"-out",str(lan_cert),"-days","1","-subj","/CN="+gateway,
+                    "-addext","subjectAltName=IP:"+gateway],check=True,capture_output=True)
+                app=launch(False,["--bind",gateway,"--tls-cert",str(lan_cert),"--tls-key",str(lan_key),
+                                  "--hostname",gateway,"--token-file",str(tokenfile)])
+                lan=f"https://{gateway}:{p}"
+                lan_client=Client(lan,token,str(lan_cert))
+                initial=wait(lan_client.observe,60)
+                check(initial["state"]["python"]=="45","private-interface TLS serves the same world")
+                from blendr_core.capsule import PYTHON
+                code=r"""
+import json,ssl,sys,base64,urllib.request
+p=json.load(sys.stdin)
+ctx=ssl.create_default_context(cadata=p['ca'])
+auth={'Authorization':'Basic '+base64.b64encode(('blendr:'+p['token']).encode()).decode()}
+def req(path,body=None,revision=None):
+    h=dict(auth)
+    if body is not None:h.update({'Origin':p['origin'],'X-BlendR-Local':'1','X-BlendR-Revision':revision,'Content-Type':'application/json'})
+    data=None if body is None else json.dumps(body).encode()
+    with urllib.request.urlopen(urllib.request.Request(p['origin']+path,data=data,headers=h),context=ctx,timeout=10) as r:return json.load(r)
+before=req('/api/session')
+after=req('/api/action',{'action':'python','n':20},before['revision'])
+print(json.dumps({'before':before,'after':after}))
+"""
+                result=subprocess.run(["docker","run","--rm","-i","--network",net,"--user","65534:65534","--read-only",
+                    "--cap-drop","ALL","--security-opt","no-new-privileges:true","--memory","64m","--pids-limit","32",
+                    "--pull","never",PYTHON,"python3","-B","-c",code],input=json.dumps({"ca":lan_cert.read_text(),"token":token,"origin":lan}),
+                    text=True,capture_output=True,check=True,timeout=35)
+                received=json.loads(result.stdout)
+                check(received["before"]==initial and received["after"]["state"]["python"]=="190",
+                      "separate private network client executes real workload through TLS")
+                check(lan_client.observe()==received["after"],"host and remote network client share current revision")
+            finally:
+                stop(app);app=None
+                subprocess.run(["docker","network","rm",net],capture_output=True,timeout=20)
             print("FIRST_ROOM_E2E_PASS",flush=True)
         finally:
             if sid:
