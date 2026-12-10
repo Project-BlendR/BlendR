@@ -9,7 +9,8 @@ from datetime import datetime, timedelta, timezone
 
 POLICY_REVISION = "convergence-0.1"
 ALLOWED = {("task-ci", "github-hosted-linux", "docker-preflight"),
-           ("task-ci", "github-hosted-linux", "docker-isolation")}
+           ("task-ci", "github-hosted-linux", "docker-isolation"),
+           ("task-capsule", "github-hosted-linux", "fixed-headless-demo")}
 MAX_LEASE_SECONDS = 300
 
 def fingerprint(task_id, task_revision, provider_id, method, prerequisites,
@@ -40,12 +41,15 @@ def authorize(task, provider, method, task_revision, prerequisites, blocked=()):
         if type(limits.get(name)) is not int or not 1 <= limits[name] <= bound:
             reasons.append("invalid " + name)
     if (not isinstance(prerequisites, dict) or prerequisites.get("ci-python") != "validated"
-            or set(prerequisites) - {"ci-python", "docker-access"}
+            or set(prerequisites) - {"ci-python", "docker-access", "ci", "spec"}
             or prerequisites.get("docker-access", "observed") != "observed"):
         reasons.append("base execution not verified")
     if method == "docker-isolation" and (not isinstance(prerequisites, dict)
             or prerequisites.get("docker-access") != "observed"):
         reasons.append("preflight evidence required")
+    if method == "fixed-headless-demo" and (not isinstance(prerequisites, dict)
+            or any(prerequisites.get(k) != "validated" for k in ("ci", "spec"))):
+        reasons.append("container and WorldSpec evidence required")
     if key in blocked:
         reasons.append("unchanged blocked state")
     return {"allowed": not reasons, "reasons": reasons, "fingerprint": key,

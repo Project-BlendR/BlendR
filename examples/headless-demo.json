@@ -1,0 +1,54 @@
+{
+  "apiVersion": "blendr.dev/v0.1",
+  "kind": "World",
+  "metadata": {
+    "id": "headless-demo",
+    "revision": 1
+  },
+  "environment": {
+    "mode": "headless",
+    "description": "Three isolated stateful applications: shell, Python computation and loopback web service."
+  },
+  "components": [
+    {
+      "id": "terminal",
+      "capability": "linux-terminal",
+      "dependsOn": [],
+      "interface": "terminal",
+      "state": "persistent",
+      "permissions": [],
+      "resources": {
+        "cpuMillis": 250,
+        "memoryMiB": 64
+      }
+    },
+    {
+      "id": "python",
+      "capability": "python-runtime",
+      "dependsOn": [
+        "terminal"
+      ],
+      "interface": "terminal",
+      "state": "persistent",
+      "permissions": [],
+      "resources": {
+        "cpuMillis": 500,
+        "memoryMiB": 128
+      }
+    },
+    {
+      "id": "web",
+      "capability": "local-http",
+      "dependsOn": [
+        "python"
+      ],
+      "interface": "api",
+      "state": "persistent",
+      "permissions": [],
+      "resources": {
+        "cpuMillis": 250,
+        "memoryMiB": 64
+      }
+    }
+  ]
+}
