@@ -78,6 +78,37 @@ def main():
             wait(lambda:http(wd+"/status")["value"]["ready"])
             s=http(wd+"/session",{"capabilities":{"alwaysMatch":{"browserName":"chrome","goog:chromeOptions":{"args":["--headless","--window-size=1280,900","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--disable-background-networking","--no-first-run"]}}}})
             sid=s["value"]["sessionId"]
+            # Application-boundary simulation only: the real browser renders WebGL,
+            # while the injected test double supplies XR frames and controller rays.
+            # This is NOT a physical headset or native WebXR runtime test.
+            mock_source=r"""
+(() => {
+ const I=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ const projection=new Float32Array([.85,0,0,0,0,1,0,0,0,0,-1.004,-1,0,0,-.2,0]);
+ const counters={frames:0,eyes:0,selects:0};window.__blendrXRTest=counters;
+ let current;
+ class TestSession extends EventTarget {
+   constructor(){super();this.ended=false;}
+   updateRenderState(s){this.layer=s.baseLayer;}
+   async requestReferenceSpace(){return {};}
+   requestAnimationFrame(cb){return window.requestAnimationFrame(t=>{
+     if(this.ended)return;counters.frames++;
+     cb(t,{getViewerPose:()=>({views:[0,1].map(i=>({eye:i,projectionMatrix:projection,transform:{inverse:{matrix:I()}}}))})});
+   });}
+   select(){const e=new Event("select");Object.defineProperties(e,{inputSource:{value:{targetRaySpace:{}}},frame:{value:{getPose:()=>({transform:{matrix:I()}})}}});counters.selects++;this.dispatchEvent(e);}
+   async end(){this.ended=true;this.dispatchEvent(new Event("end"));}
+ }
+ Object.defineProperty(navigator,"xr",{configurable:true,value:{isSessionSupported:async m=>m==="immersive-vr",requestSession:async()=>{current=new TestSession();return current;}}});
+ window.XRWebGLLayer=class{
+   constructor(s,gl){this.gl=gl;this.framebuffer=null;}
+   getViewport(v){counters.eyes++;const w=Math.floor(this.gl.drawingBufferWidth/2);return {x:v.eye*w,y:0,width:w,height:this.gl.drawingBufferHeight};}
+ };
+ WebGLRenderingContext.prototype.makeXRCompatible=async function(){};
+ window.__blendrXRSelect=()=>current.select();
+})();
+"""
+            http(wd+"/session/"+sid+"/goog/cdp/execute",
+                {"cmd":"Page.addScriptToEvaluateOnNewDocument","params":{"source":mock_source}})
             http(wd+"/session/"+sid+"/url",{"url":base})
             check(wait(lambda:execute("return document.querySelector('#world').dataset.rendered==='true' && document.querySelector('#status').textContent.includes('3 / 3')")),"actual WebGL frame and runtime state")
             execute("document.querySelector('#terminal').click()")
@@ -91,6 +122,13 @@ def main():
             execute("document.querySelector('#prompt').value='An underwater laboratory';document.querySelector('#intent').requestSubmit()")
             check(wait(lambda:execute("return document.querySelector('#scene').textContent==='OCEAN'")),"natural-language scene switch")
             check(execute("return document.querySelector('#world').getContext('webgl').getError()===0"),"WebGL no reported error")
+            check(wait(lambda:execute("return !document.querySelector('#xr').disabled")),"simulated XR availability")
+            execute("document.querySelector('#xr').click()")
+            check(wait(lambda:execute("return document.querySelector('#xr').textContent==='Exit VR' && window.__blendrXRTest.eyes>=2")),"simulated XR session renders both views")
+            execute("document.querySelector('#n').value='321';window.__blendrXRSelect()")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='51360'")),"simulated controller ray invokes real Python workload")
+            execute("document.querySelector('#xr').click()")
+            check(wait(lambda:execute("return document.querySelector('#xr').textContent==='Enter VR'")),"simulated XR exits to desktop")
             before=http(base+"/api/state")
             stop(app);app=None
             app=launch(False);after=wait(ready,60)
