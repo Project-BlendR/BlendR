@@ -17,6 +17,7 @@ import secrets
 import subprocess
 import threading
 import time
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from blendr_core.capsule import BUSYBOX, PYTHON, compile_demo, flags
 
@@ -35,7 +36,7 @@ def layout_item(value):
         raise ValueError("invalid panel layout")
     for k,lo,hi in (("x",-3,3),("y",-1,1.5),("scale",.65,1.4)):
         v=value[k]
-        if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("panel out of bounds")
+        if type(v) not in (int,float) or not lo<=v<=hi or not math.isfinite(v): raise ValueError("panel out of bounds")
     return dict(value)
 
 def lock_room(file):
@@ -238,6 +239,7 @@ def gateway_config(args):
     if not any(fields):
         if args.bind!='127.0.0.1': raise ValueError('non-loopback binding requires complete TLS configuration')
         return None,None,None
+    if os.name=="nt": raise ValueError("private TLS gateway currently requires Linux or WSL")
     if not all(fields): raise ValueError('TLS certificate, key, hostname and token file are all required')
     addr=ipaddress.IPv4Address(args.bind)
     networks=[ipaddress.IPv4Network(x) for x in ('127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')]
@@ -257,6 +259,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--state",type=Path,required=True)
     p.add_argument("--port",type=int,default=8766)
+    p.add_argument("--open-browser",action="store_true",help="open the local desktop after startup")
     p.add_argument("--pull-images",action="store_true",help="explicitly fetch the two pinned public images")
     p.add_argument("--bind",default="127.0.0.1",help="specific IPv4 address; LAN requires TLS and token")
     p.add_argument("--tls-cert",type=Path);p.add_argument("--tls-key",type=Path)
@@ -270,7 +273,9 @@ def main():
     try:
         with ThreadingHTTPServer((args.bind,args.port),handler(room,origin,token)) as server:
             if ctx is not None: server.socket=ctx.wrap_socket(server.socket,server_side=True)
-            print("FIRST_ROOM_READY "+(origin or f"http://127.0.0.1:{server.server_port}"),flush=True)
+            url=origin or f"http://127.0.0.1:{server.server_port}"
+            print("FIRST_ROOM_READY "+url,flush=True)
+            if args.open_browser: threading.Thread(target=webbrowser.open,args=(url,),daemon=True).start()
             server.serve_forever()
     except KeyboardInterrupt: pass
     finally: room.close()
