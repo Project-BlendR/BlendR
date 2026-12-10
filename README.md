@@ -22,6 +22,8 @@ Open **http://127.0.0.1:8766/**. Use the scene prompt, application controls, or 
 
 Limitations: three fixed adapters, not arbitrary shell or Python input; no external browsing, general model inference, generated geometry, physical headset validation, process-memory restore or remote multi-user hosting. A headset browser on a separate device cannot directly reach the default loopback service; use the optional private TLS gateway below. Physical headset compatibility remains unverified. See [runtime](blendr_core/room.py), [browser client](room/room.js), and [end-to-end workflow](.github/workflows/first-room.yml).
 
+**Verification:** [58 unit tests and 22 end-to-end checks passed](https://github.com/Project-BlendR/BlendR/actions/runs/48547424857), including concurrent workloads, real spatial interaction, cross-process state recovery and authenticated HTTPS. XR session entry, two-view rendering, controller selection and exit passed using an injected XR test double in actual Chrome; native WebXR headset compatibility is not established. [Physical headset validation brief](https://github.com/Project-BlendR/BlendR/issues/11) is available for voluntary independent testing.
+
 ### Optional private headset connection
 
 On a trusted Linux host, arrange a certificate already trusted by the headset browser for a hostname that resolves to the host's private IP on your network. Do not bypass browser certificate warnings. Create a private token file locally:
