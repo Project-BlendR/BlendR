@@ -103,6 +103,30 @@
         ]
       },
       "scope": "Local HTTP/headless browser smoke checks; not hosted Pages verification or independent accessibility audit."
+    },
+    {
+      "id": "first-room-20261210",
+      "task": "task-mvr",
+      "revision": "1133a107bfc884aecf7123953efeda32269e1eeb",
+      "run_id": 48546486506,
+      "job_id": 149151888763,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506",
+      "observed": {
+        "unit_tests": 54,
+        "e2e_checks": 12,
+        "concurrent_roles": [
+          "terminal",
+          "python",
+          "web"
+        ],
+        "spatial_python_result": 19900,
+        "scene": "ocean",
+        "cross_process_recovery": true,
+        "cross_origin_denied": true,
+        "arbitrary_shell_denied": true
+      },
+      "scope": "Hosted Chrome desktop WebGL and Docker integration. No physical headset, general arbitrary software, or cross-host storage."
     }
   ]
 }
