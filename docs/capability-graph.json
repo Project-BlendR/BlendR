@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "as_of": "2026-12-08",
+  "as_of": "2026-12-10",
   "description": "Manually maintained public dependency snapshot. Edges are prerequisites, not authorization or proof of feasibility. Alternatives are untested candidates.",
   "nodes": [
     {
@@ -31,8 +31,8 @@
       "id": "ci",
       "label": "Remote isolated execution",
       "kind": "capability",
-      "status": "unverified",
-      "description": "Hosted Python CI verified separately. Prove a constrained benign container run, record logs and actual runtime properties.",
+      "status": "validated",
+      "description": "Scoped benign digest-pinned BusyBox run on standard hosted CI. Logs show nonroot, dropped capabilities, no-new-privileges, loopback-only network, readonly root and cgroup limits. Not a general sandbox certification.",
       "requires": [
         "repo"
       ],
@@ -42,18 +42,24 @@
         "Authorized remote Linux host",
         "Other authorized CI service"
       ],
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/f86569dc96babd563640c9e4935d21048e067767",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543202321"
+      ]
     },
     {
       "id": "spec",
       "label": "WorldSpec integration",
       "kind": "capability",
-      "status": "unverified",
-      "description": "Integrate and reproduce the previously reported planning prototype in the public repository.",
+      "status": "validated",
+      "description": "Standard-library port of First Light v0.1 integrated; 14 WorldSpec tests passed in hosted CI. Example adapter definitions remain illustrative.",
       "requires": [
         "repo"
       ],
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/f86569dc96babd563640c9e4935d21048e067767",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543202009"
+      ]
     },
     {
       "id": "capsule",
@@ -100,13 +106,15 @@
       "id": "leases",
       "label": "Opt-in contributor task leases",
       "kind": "capability",
-      "status": "planned",
-      "description": "Specify voluntary claims, expiry, checkpoints, withdrawal and independent verification.",
+      "status": "implemented",
+      "description": "In-memory lease, expiry, withdrawal and blocked-state policy prototype tested. Persistent coordination and authenticated external review remain unimplemented.",
       "requires": [
         "repo"
       ],
       "issue": 4,
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/f86569dc96babd563640c9e4935d21048e067767"
+      ]
     },
     {
       "id": "continuity",
