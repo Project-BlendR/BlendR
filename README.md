@@ -18,9 +18,24 @@ cd BlendR
 python3 -m blendr_core.room --state "$HOME/.blendr/first-room" --pull-images
 ```
 
-Open **http://127.0.0.1:8766/**. Use the scene prompt, application controls, or W A S D and arrow keys in the spatial viewport. Stop with Ctrl+C. Restart with the same command without `--pull-images`; named volumes and room metadata are retained. The state directory identifies the existing room; use a separate state directory to create another room. The initial pull downloads public images; subsequent starts require cached images. This service binds only to loopback and deliberately has no remote access gateway.
+Open **http://127.0.0.1:8766/**. Use the scene prompt, application controls, or W A S D and arrow keys in the spatial viewport. Stop with Ctrl+C. Restart with the same command without `--pull-images`; named volumes and room metadata are retained. The state directory identifies the existing room; use a separate state directory to create another room. The initial pull downloads public images; subsequent starts require cached images. The default service binds only to loopback. Optional authenticated TLS access on a specific private interface is available for a separately authorized headset.
 
-Limitations: three fixed adapters, not arbitrary shell or Python input; no external browsing, general model inference, generated geometry, physical headset validation, process-memory restore or remote multi-user hosting. A headset browser on a separate device cannot directly reach the loopback service. A secure, explicitly authorized connection architecture is a separate integration task. See [runtime](blendr_core/room.py), [browser client](room/room.js), and [end-to-end workflow](.github/workflows/first-room.yml).
+Limitations: three fixed adapters, not arbitrary shell or Python input; no external browsing, general model inference, generated geometry, physical headset validation, process-memory restore or remote multi-user hosting. A headset browser on a separate device cannot directly reach the default loopback service; use the optional private TLS gateway below. Physical headset compatibility remains unverified. See [runtime](blendr_core/room.py), [browser client](room/room.js), and [end-to-end workflow](.github/workflows/first-room.yml).
+
+### Optional private headset connection
+
+On a trusted Linux host, arrange a certificate already trusted by the headset browser for a hostname that resolves to the host's private IP on your network. Do not bypass browser certificate warnings. Create a private token file locally:
+
+```sh
+umask 077
+python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$HOME/.blendr-room-token"
+python3 -m blendr_core.room --state "$HOME/.blendr/first-room" \
+  --bind 192.168.1.10 --port 8766 --hostname room.example.org \
+  --tls-cert /path/to/cert.pem --tls-key /path/to/key.pem \
+  --token-file "$HOME/.blendr-room-token"
+```
+
+The IP, hostname, and certificate paths above are examples; substitute your own authorized values. Open the matching HTTPS origin from the headset browser on your private network. Authenticate with username `blendr` and the token read from your private file. Do not expose the token or forward the service to the internet. The server rejects unauthenticated requests, unexpected hosts, cross-origin mutations, unencrypted non-loopback binding, and wildcard/public IPv4 binds. This is a single-operator development gateway, not a hardened public service. Network configuration and headset certificate trust must be supplied by the operator.
 
 ## First Contact / SIGNAL v0.4
 
