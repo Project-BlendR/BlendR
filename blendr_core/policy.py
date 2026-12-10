@@ -39,7 +39,9 @@ def authorize(task, provider, method, task_revision, prerequisites, blocked=()):
     for name, bound in (("max_attempts", 3), ("parallelism", 2), ("timeout_seconds", 1800)):
         if type(limits.get(name)) is not int or not 1 <= limits[name] <= bound:
             reasons.append("invalid " + name)
-    if not isinstance(prerequisites, dict) or prerequisites.get("ci-python") != "validated":
+    if (not isinstance(prerequisites, dict) or prerequisites.get("ci-python") != "validated"
+            or set(prerequisites) - {"ci-python", "docker-access"}
+            or prerequisites.get("docker-access", "observed") != "observed"):
         reasons.append("base execution not verified")
     if method == "docker-isolation" and (not isinstance(prerequisites, dict)
             or prerequisites.get("docker-access") != "observed"):
@@ -73,7 +75,7 @@ def release(record, now, reason):
 def eligible_evidence(task, receipt, reviewer):
     """Structural acceptance check only; reviewer identity/evidence authenticity
     must be verified externally before any graph state transition."""
-    if not reviewer or reviewer == receipt.get("executor"):
+    if not reviewer or not receipt.get("executor") or reviewer == receipt.get("executor"):
         return False
     if receipt.get("task") != task["id"] or not receipt.get("revision") or not receipt.get("source"):
         return False
