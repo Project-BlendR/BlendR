@@ -1,0 +1,23 @@
+name: Desktop Windows compatibility
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'blendr_core/room.py'
+      - 'blendr_core/launch.py'
+      - 'tests/test_launch.py'
+      - 'tests/test_room.py'
+      - 'Launch-BlendR.cmd'
+      - '.github/workflows/desktop-windows.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s tests -v
+      - run: python -m blendr_core.launch --help

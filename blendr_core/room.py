@@ -6,15 +6,18 @@ import hmac
 import ipaddress
 import ssl
 import stat
-import fcntl
+import math
 import json
 import os
+if os.name == 'nt': import msvcrt
+else: import fcntl
 from pathlib import Path
 import re
 import secrets
 import subprocess
 import threading
 import time
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from blendr_core.capsule import BUSYBOX, PYTHON, compile_demo, flags
 
@@ -26,6 +29,22 @@ ROLES={
     "web":(BUSYBOX,["httpd","-f","-p","127.0.0.1:8080","-h","/tmp"])}
 ASSETS={"/":"room.html","/room.js":"room.js","/room.css":"room.css"}
 MAX_BODY=4096
+DEFAULT_LAYOUT={role:{"x":(i-1)*1.8,"y":0.0,"scale":1.0} for i,role in enumerate(("terminal","python","web"))}
+
+def layout_item(value):
+    if not isinstance(value,dict) or set(value)!={"x","y","scale"}:
+        raise ValueError("invalid panel layout")
+    for k,lo,hi in (("x",-3,3),("y",-1,1.5),("scale",.65,1.4)):
+        v=value[k]
+        if type(v) not in (int,float) or not lo<=v<=hi or not math.isfinite(v): raise ValueError("panel out of bounds")
+    return dict(value)
+
+def lock_room(file):
+    if os.name=="nt":
+        file.seek(0,2)
+        if file.tell()==0: file.write(" ");file.flush()
+        file.seek(0);msvcrt.locking(file.fileno(),msvcrt.LK_NBLCK,1)
+    else: fcntl.flock(file,fcntl.LOCK_EX|fcntl.LOCK_NB)
 
 def docker(*args,timeout=30):
     r=subprocess.run(["docker",*args],text=True,capture_output=True,check=True,timeout=timeout)
@@ -59,6 +78,9 @@ def validate_action(body):
         if 1<=len(note)<=160 and len(note.encode("utf-8"))<=512 and all(c.isprintable() for c in note):
             return action,note
     if action=="intent" and set(body)=={"action","text"}: return action,scene_from_intent(body["text"])
+    if action=="layout" and set(body)=={"action","role","layout"} and isinstance(body["role"],str) and body["role"] in DEFAULT_LAYOUT:
+        return action,(body["role"],layout_item(body["layout"]))
+    if action=="reset-layout" and set(body)=={"action"}: return action,None
     raise ValueError("unsupported action or arguments")
 
 class Room:
@@ -69,16 +91,21 @@ class Room:
         self.ids={}
         self.mutex=threading.RLock()
         try:
-            fcntl.flock(self.lockfile,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            lock_room(self.lockfile)
             meta=self.path/"room.json"
             if meta.exists():
                 self.meta=json.loads(meta.read_text(encoding="utf-8"))
             else:
-                self.meta={"namespace":str(secrets.randbelow(10**18)+10**18),"scene":"orbital"}
+                self.meta={"namespace":str(secrets.randbelow(10**18)+10**18),"scene":"orbital","layout":{k:dict(v) for k,v in DEFAULT_LAYOUT.items()}}
                 self.save_meta()
-            if (not isinstance(self.meta,dict) or set(self.meta)!={"namespace","scene"}
+            if isinstance(self.meta,dict) and set(self.meta)=={"namespace","scene"}:
+                self.meta["layout"]={k:dict(v) for k,v in DEFAULT_LAYOUT.items()}
+            if (not isinstance(self.meta,dict) or set(self.meta)!={"namespace","scene","layout"}
                 or not re.fullmatch(r"[0-9]{19}",self.meta["namespace"]) or self.meta["scene"] not in SCENES):
                 raise ValueError("invalid saved room metadata")
+            if not isinstance(self.meta["layout"],dict) or set(self.meta["layout"])!=set(DEFAULT_LAYOUT): raise ValueError("invalid saved panel roles")
+            self.meta["layout"]={k:layout_item(v) for k,v in self.meta["layout"].items()}
+            self.save_meta()
             world=json.loads((ROOT/"examples/headless-demo.json").read_text())
             self.plan=compile_demo(world)
             if pull:
@@ -126,7 +153,7 @@ class Room:
             if not all(running.values()): raise RuntimeError("application stopped; inspect before restarting")
             return {"scene":self.meta["scene"],"terminal":self.exec("terminal","cat","/tmp/count"),
                 "python":self.exec("python","cat","/tmp/result"),"web":self.read_web(),
-                "running":running,"plan":self.plan["inputsSha256"]}
+                "running":running,"plan":self.plan["inputsSha256"],"layout":{k:dict(v) for k,v in self.meta["layout"].items()}}
     def action(self,body):
         action,value=validate_action(body)
         with self.mutex:
@@ -139,6 +166,10 @@ class Room:
                 self.exec("web","sh","-ec",'printf "%s" "$1" >/tmp/note.txt',"note",value)
             elif action=="intent":
                 self.meta["scene"]=value;self.save_meta()
+            elif action=="layout":
+                role,item=value;self.meta["layout"][role]=item;self.save_meta()
+            elif action=="reset-layout":
+                self.meta["layout"]={k:dict(v) for k,v in DEFAULT_LAYOUT.items()};self.save_meta()
             return self.snapshot()
     def close(self):
         for cid in reversed(list(self.ids.values())):
@@ -214,6 +245,7 @@ def gateway_config(args):
     if not any(addr in n for n in networks): raise ValueError('bind must be a specific loopback or RFC1918 IPv4 address')
     if not re.fullmatch(r'[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?',args.hostname) or '..' in args.hostname:
         raise ValueError('hostname must be a lowercase DNS name or IPv4 address')
+    if os.name=="nt": raise ValueError("private TLS gateway currently requires Linux or WSL")
     if not stat.S_ISREG(args.token_file.stat().st_mode) or args.token_file.stat().st_mode & 0o077:
         raise ValueError('token file must be regular and inaccessible to group/other')
     token=args.token_file.read_text(encoding='ascii').strip()
@@ -227,6 +259,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--state",type=Path,required=True)
     p.add_argument("--port",type=int,default=8766)
+    p.add_argument("--open-browser",action="store_true",help="open the local desktop after startup")
     p.add_argument("--pull-images",action="store_true",help="explicitly fetch the two pinned public images")
     p.add_argument("--bind",default="127.0.0.1",help="specific IPv4 address; LAN requires TLS and token")
     p.add_argument("--tls-cert",type=Path);p.add_argument("--tls-key",type=Path)
@@ -240,7 +273,9 @@ def main():
     try:
         with ThreadingHTTPServer((args.bind,args.port),handler(room,origin,token)) as server:
             if ctx is not None: server.socket=ctx.wrap_socket(server.socket,server_side=True)
-            print("FIRST_ROOM_READY "+(origin or f"http://127.0.0.1:{server.server_port}"),flush=True)
+            url=origin or f"http://127.0.0.1:{server.server_port}"
+            print("FIRST_ROOM_READY "+url,flush=True)
+            if args.open_browser: threading.Thread(target=webbrowser.open,args=(url,),daemon=True).start()
             server.serve_forever()
     except KeyboardInterrupt: pass
     finally: room.close()

@@ -6,11 +6,23 @@ Imagine putting on a VR headset and saying: *"Take me to an orbital research sta
 
 BlendR is an open engineering project aiming to turn such intentions into executable, persistent environments by connecting existing applications, containers, virtual machines, simulations, agents and immersive interfaces. It is not a new game engine or a replacement for existing software.
 
-## First Room — Embodiment v0.1
+## First Room — Desktop Embodiment v0.2
 
 A local, interactive 3D room connected to three concurrently running restricted Docker applications: BusyBox terminal, CPython computation, and a loopback HTTP service. Four procedural environments are selectable by a bounded natural-language rule interpreter. Native WebGL renders live panel contents; desktop pointer selection invokes a real application action. A WebXR immersive session and controller-ray selection path is implemented but requires a compatible physical headset to validate.
 
-Requirements: trusted Linux host (x86-64), Python 3.10+, working Docker access, sufficient local disk space for two digest-pinned images, and a WebGL browser. Running Docker requires operator authorization. No account, paid API, or third-party frontend dependency.
+Desktop mode is a first-class embodiment of the same applications, scene and saved panel arrangement used by the VR interface. No headset required.
+
+### Launch on a regular PC
+
+Requirements: Python 3.10+, a running local x86-64 Linux-container Docker engine, a WebGL browser and sufficient disk space for two pinned images. Linux is the end-to-end test platform. Windows supports a native Python launcher with a Linux-container engine (e.g. Docker Desktop where its licensing permits, or use WSL2 with an authorized local Docker engine). Windows Docker integration must still be tested on a real installation. No account or paid API is needed by BlendR itself.
+
+Download or clone the repository, then:
+
+- Windows: double-click `Launch-BlendR.cmd` after Python and Docker are installed and Docker is running.
+- Linux: run `sh launch-blendr.sh` in the repository.
+- Both: run `python -m blendr_core.launch` (use `python3` if appropriate).
+
+The launcher performs a local-engine preflight, fetches the two fixed public images only if missing, starts the room and opens your browser. It never installs packages, alters Docker configuration or elevates privileges. `--offline` prevents image downloads. `--state`, `--port` and `--no-browser` are available. Do not use remote Docker contexts. On Linux the original explicit runtime entry point remains available:
 
 ```sh
 git clone https://github.com/Project-BlendR/BlendR.git
@@ -18,7 +30,7 @@ cd BlendR
 python3 -m blendr_core.room --state "$HOME/.blendr/first-room" --pull-images
 ```
 
-Open **http://127.0.0.1:8766/**. Use the scene prompt, application controls, or W A S D and arrow keys in the spatial viewport. Stop with Ctrl+C. Restart with the same command without `--pull-images`; named volumes and room metadata are retained. The state directory identifies the existing room; use a separate state directory to create another room. The initial pull downloads public images; subsequent starts require cached images. The default service binds only to loopback. Optional authenticated TLS access on a specific private interface is available for a separately authorized headset.
+Open **http://127.0.0.1:8766/**. Select **Enter desktop** for a large viewport. Use WASD to walk, Q/E to move vertically, Shift to accelerate, arrow keys or right-mouse drag to look, or **Mouse look** to capture the pointer. Click a panel or aim the center and press Enter to invoke its real application. Escape releases capture. **Arrange panels** enables dragging and wheel resizing; the layout is stored in the same runtime as the application state. Use **Controls** to edit the Python operand, note or scene prompt, **Reset view** to return to the origin, **Reset layout** to restore the default panels and **Fullscreen** for a full-window viewport. Stop with Ctrl+C. Restart with the same command without `--pull-images`; named volumes and room metadata are retained. The state directory identifies the existing room; use a separate state directory to create another room. The initial pull downloads public images; subsequent starts require cached images. The default service binds only to loopback. Optional authenticated TLS access on a specific private interface is available for a separately authorized headset.
 
 Limitations: three fixed adapters, not arbitrary shell or Python input; no external browsing, general model inference, generated geometry, physical headset validation, process-memory restore or remote multi-user hosting. A headset browser on a separate device cannot directly reach the default loopback service; use the optional private TLS gateway below. Physical headset compatibility remains unverified. See [runtime](blendr_core/room.py), [browser client](room/room.js), and [end-to-end workflow](.github/workflows/first-room.yml).
 
@@ -26,7 +38,7 @@ Limitations: three fixed adapters, not arbitrary shell or Python input; no exter
 
 ### Optional private headset connection
 
-On a trusted Linux host, arrange a certificate already trusted by the headset browser for a hostname that resolves to the host's private IP on your network. Do not bypass browser certificate warnings. Create a private token file locally:
+On a trusted Linux host (or WSL with an appropriately configured private network), arrange a certificate already trusted by the headset browser for a hostname that resolves to the host's private IP on your network. Do not bypass browser certificate warnings. Create a private token file locally:
 
 ```sh
 umask 077

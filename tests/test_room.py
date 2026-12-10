@@ -32,3 +32,15 @@ class GatewayTests(unittest.TestCase):
     def test_wildcard_public_denied(self):
         for addr in ("0.0.0.0","8.8.8.8"):
             with self.assertRaisesRegex(ValueError,"RFC1918"):gateway_config(self.args(bind=addr,tls_cert="cert",tls_key="key",hostname="host",token_file="token"))
+
+class DesktopLayoutTests(unittest.TestCase):
+    def test_valid_layout(self):
+        self.assertEqual(validate_action({"action":"layout","role":"python","layout":{"x":1,"y":.5,"scale":1.2}}),
+                         ("layout",("python",{"x":1,"y":.5,"scale":1.2})))
+        self.assertEqual(validate_action({"action":"reset-layout"}),("reset-layout",None))
+    def test_invalid_layout(self):
+        for x in (True,float("nan"),float("inf"),4,10**400):
+            with self.assertRaises(ValueError):
+                validate_action({"action":"layout","role":"python","layout":{"x":x,"y":0,"scale":1}})
+        with self.assertRaises(ValueError):
+            validate_action({"action":"layout","role":"host","layout":{"x":0,"y":0,"scale":1}})
