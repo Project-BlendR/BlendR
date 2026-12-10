@@ -82,7 +82,7 @@
       "label": "Spatial application integration",
       "kind": "capability",
       "status": "implemented",
-      "description": "Native WebGL spatial composition and pointer selection passed hosted browser tests; WebXR immersive session/controller path implemented, physical headset and general OpenXR application integration not verified.",
+      "description": "Native WebGL spatial rendering verified; application-level simulated XR session, two-view rendering, controller ray invoking real Python and return to desktop passed. Native physical WebXR runtime and general OpenXR application integration remain unverified.",
       "requires": [
         "repo"
       ],
@@ -94,7 +94,9 @@
       ],
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
-        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506",
+        "https://github.com/Project-BlendR/BlendR/commit/07e6f41906aefb50aff1f9d0f16058f23d83541d",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48547424857"
       ]
     },
     {
@@ -164,15 +166,18 @@
       "label": "Inhabitable computation",
       "kind": "objective",
       "status": "implemented",
-      "description": "Interactive desktop 3D inhabitable computation validated as a scoped milestone; physical VR session, arbitrary application surfaces and natural-language model inference remain unverified or unimplemented.",
+      "description": "First Room desktop inhabitable computation validated; simulated XR application lifecycle and authenticated TLS verified. Physical headset validation remains open; arbitrary applications and generative environments are not implemented.",
       "requires": [
         "mvr",
         "xr"
       ],
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
-        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
-      ]
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506",
+        "https://github.com/Project-BlendR/BlendR/commit/07e6f41906aefb50aff1f9d0f16058f23d83541d",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48547424857"
+      ],
+      "issue": 11
     },
     {
       "id": "ci-python",
@@ -200,6 +205,20 @@
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
         "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
+      ]
+    },
+    {
+      "id": "headset-gateway",
+      "label": "Authenticated private headset gateway",
+      "kind": "capability",
+      "status": "validated",
+      "description": "HTTPS on loopback with trusted test certificate verified authentication, exact Host and Origin checks, rejection of invalid requests and real workload invocation. Specific private-interface option implemented; physical LAN/headset deployment not independently tested.",
+      "requires": [
+        "room-desktop"
+      ],
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/0aba4c47d3bdfc933414a7d3e69c357cd524ac3c",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48547424857"
       ]
     }
   ]
