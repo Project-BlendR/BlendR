@@ -181,6 +181,34 @@
         "linux_launcher_restart": true
       },
       "scope": "Actual hosted Chrome/Linux Docker, Windows Python unit tests including native cross-process locking; no full Windows Docker or physical headset validation."
+    },
+    {
+      "id": "omnipresence-20261210",
+      "task": "task-mvr",
+      "revision": "c941d40e3ffc800acf0b69055253a978219039eb",
+      "run_id": 48555354747,
+      "job_id": 149182983182,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48555354747",
+      "observed": {
+        "unit_tests_linux": 72,
+        "unit_tests_windows": 72,
+        "windows_run": 48555355023,
+        "e2e_checks": 57,
+        "independent_cli": true,
+        "browser_sync": true,
+        "stale_write_denial": true,
+        "no_js_forms": true,
+        "csrf_denial": true,
+        "escaped_user_content": true,
+        "mobile_emulated_touch": true,
+        "non_webgl_fallback": true,
+        "simulated_gamepad": true,
+        "private_interface_tls": true,
+        "separate_network_namespace": true,
+        "remote_python_result": 190
+      },
+      "scope": "Real Chrome and Docker, mobile browser emulation, simulated gamepad and XR, authenticated TLS from distinct internal network namespace. Physical devices, public internet, real VPN overlay, server-side graphics streaming and full Windows Docker integration not verified."
     }
   ]
 }
