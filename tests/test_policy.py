@@ -26,7 +26,8 @@ class PolicyTests(unittest.TestCase):
     def test_no_retry_unchanged(self):
         d=self.decision()
         self.assertFalse(self.decision(blocked=[d["fingerprint"]])["allowed"])
-        self.assertTrue(self.decision(pre={**self.pre,"observed_revision":"new"},blocked=[d["fingerprint"]])["allowed"])
+        self.assertFalse(self.decision(pre={**self.pre,"observed_revision":"new"},blocked=[d["fingerprint"]])["allowed"])
+        self.assertTrue(self.decision(pre={**self.pre,"docker-access":"observed"},blocked=[d["fingerprint"]])["allowed"])
     def test_zero_cost(self):
         self.provider["incremental_cost_eur"]=1
         self.assertFalse(self.decision()["allowed"])
