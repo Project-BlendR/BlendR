@@ -41,8 +41,8 @@ BlendR proposes computational coordination of an open, opt-in contributor networ
 
 | Operation | Purpose | Current stage |
 | --- | --- | --- |
-| First Light | Deterministic world specification and planning | Initial prototype reported; repository integration pending |
-| Bootstrap | Reproducible execution infrastructure | Public repository and hosted Python CI established; container isolation unverified |
+| First Light | Deterministic world specification and planning | Standard-library WorldSpec port validated in hosted CI |
+| Bootstrap | Reproducible execution infrastructure | Public repository, hosted Python CI and scoped container probe validated |
 | Mycelium | Resolve missing capabilities and investigate alternatives | Research |
 | Symbiosis | Voluntary contributor coordination | Protocol design |
 | SIGNAL | Public learning and exploration interface | Interactive introduction and public issue integration implemented |
@@ -56,13 +56,13 @@ python3 -m blendr_core.frontier
 python3 -m unittest discover -s tests -v
 ```
 
-Graph-ready is not dispatch-ready: the planner never grants execution authority, selects a provider or changes capability state. The downstream count measures potentially affected nodes, not guaranteed unlocks. Estimates are provisional ordinal heuristics. The [CI workflow](.github/workflows/convergence.yml) is configured for standard hosted runners with read-only repository permissions and a five-minute job limit; [Hosted Python execution was verified: 15 tests passed and the frontier output was generated](https://github.com/Project-BlendR/BlendR/actions/runs/48084201516). Isolated container execution remains unverified.
+Graph-ready is not dispatch-ready: the planner never grants execution authority, selects a provider or changes capability state. The downstream count measures potentially affected nodes, not guaranteed unlocks. Estimates are provisional ordinal heuristics. The [CI workflow](.github/workflows/convergence.yml) is configured for standard hosted runners with read-only repository permissions and a five-minute job limit; [Hosted Python execution was verified: 15 tests passed and the frontier output was generated](https://github.com/Project-BlendR/BlendR/actions/runs/48084201516). [Scoped isolated container execution verified](https://github.com/Project-BlendR/BlendR/actions/runs/48543202321).
 
 ## Execution control and First Light
 
 The [provider registry](registry/providers.json) distinguishes known base execution from unverified candidate capabilities. The [policy module](blendr_core/policy.py) implements a fixed probe allowlist, zero-cost checks, consent, blocked-state fingerprints, bounded in-memory leases and evidence-eligibility checks. It is not an authentication service, persistent scheduler or security boundary.
 
-The [isolation probe](bootstrap/probes/isolation.py) is a fixed, digest-pinned, benign workload on a standard hosted CI runner, with no secrets, no host mounts, nonroot user, no external workload networking and bounded resources. It runs on a qualifying main-branch change, not untrusted pull requests. [Workflow](.github/workflows/isolation.yml). Container isolation remains unverified until observed results are reviewed.
+The [isolation probe](bootstrap/probes/isolation.py) is a fixed, digest-pinned, benign workload on a standard hosted CI runner, with no secrets, no host mounts, nonroot user, no external workload networking and bounded resources. It runs on a qualifying main-branch change, not untrusted pull requests. [Workflow](.github/workflows/isolation.yml). Observed checks passed in the [isolation run](https://github.com/Project-BlendR/BlendR/actions/runs/48543202321); this is not a general sandbox certification.
 
 [WorldSpec v0.1](protocol/worldspec.schema.json) and the [standard-library planner](blendr_core/worldspec.py) port the original First Light prototype into this repository. Example:
 
@@ -72,6 +72,12 @@ python3 -m unittest discover -s tests -v
 ```
 
 The example capability adapters are illustrative, not runnable software. Planner output never grants runtime privileges. Contributor providers are candidates until they opt in, pass scoped authorization and provide independently reviewed evidence.
+
+## Capsule v0.1 — headless execution
+
+The [headless fixture](examples/headless-demo.json) is compiled by WorldSpec and executed through [fixed reviewed Capsule adapters](blendr_core/capsule.py). A [successful hosted run](https://github.com/Project-BlendR/BlendR/actions/runs/48543877082) instantiated a shell, Python computation and loopback HTTP service in separate restricted containers, then recreated each from its named volume and verified its output. The run rejected an unauthorized network request before provisioning and cleaned up its volumes.
+
+This is sequential, same-job application-data recovery, not concurrent VR, process-memory suspension or durable cross-run world hosting. The original browser adapter remains illustrative. Runtime entry is limited to the reviewed CI fixture.
 
 ## Where to start
 
@@ -83,6 +89,6 @@ No technical background or VR headset is required to learn about the project. Us
 
 ## Status and boundaries
 
-Experimental. No deployed world runtime, autonomous software provisioning, live AI composer or automated contributor allocation is claimed. SIGNAL demonstrates the concept through deterministic local rules, not actual execution. Never submit private data or credentials to public project channels.
+Experimental. No persistent deployed world runtime, arbitrary autonomous software provisioning, live AI composer or automated contributor allocation is claimed. SIGNAL demonstrates the concept through deterministic local rules, not actual execution. Never submit private data or credentials to public project channels.
 
 Software license: [Apache-2.0](LICENSE).
