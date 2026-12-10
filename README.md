@@ -58,6 +58,21 @@ python3 -m unittest discover -s tests -v
 
 Graph-ready is not dispatch-ready: the planner never grants execution authority, selects a provider or changes capability state. The downstream count measures potentially affected nodes, not guaranteed unlocks. Estimates are provisional ordinal heuristics. The [CI workflow](.github/workflows/convergence.yml) is configured for standard hosted runners with read-only repository permissions and a five-minute job limit; [Hosted Python execution was verified: 15 tests passed and the frontier output was generated](https://github.com/Project-BlendR/BlendR/actions/runs/48084201516). Isolated container execution remains unverified.
 
+## Execution control and First Light
+
+The [provider registry](registry/providers.json) distinguishes known base execution from unverified candidate capabilities. The [policy module](blendr_core/policy.py) implements a fixed probe allowlist, zero-cost checks, consent, blocked-state fingerprints, bounded in-memory leases and evidence-eligibility checks. It is not an authentication service, persistent scheduler or security boundary.
+
+The [isolation probe](bootstrap/probes/isolation.py) is a fixed, digest-pinned, benign workload on a standard hosted CI runner, with no secrets, no host mounts, nonroot user, no external workload networking and bounded resources. It runs on a qualifying main-branch change, not untrusted pull requests. [Workflow](.github/workflows/isolation.yml). Container isolation remains unverified until observed results are reviewed.
+
+[WorldSpec v0.1](protocol/worldspec.schema.json) and the [standard-library planner](blendr_core/worldspec.py) port the original First Light prototype into this repository. Example:
+
+```sh
+python3 -c 'import json; from blendr_core.worldspec import plan; e=json.load(open("examples/first-light.json")); print(json.dumps(plan(e["world"],e["registry"],e["policy"]),indent=2))'
+python3 -m unittest discover -s tests -v
+```
+
+The example capability adapters are illustrative, not runnable software. Planner output never grants runtime privileges. Contributor providers are candidates until they opt in, pass scoped authorization and provide independently reviewed evidence.
+
 ## Where to start
 
 - [Read the contribution guide](CONTRIBUTING.md).
