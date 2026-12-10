@@ -6,6 +6,22 @@ Imagine putting on a VR headset and saying: *"Take me to an orbital research sta
 
 BlendR is an open engineering project aiming to turn such intentions into executable, persistent environments by connecting existing applications, containers, virtual machines, simulations, agents and immersive interfaces. It is not a new game engine or a replacement for existing software.
 
+## First Room — Embodiment v0.1
+
+A local, interactive 3D room connected to three concurrently running restricted Docker applications: BusyBox terminal, CPython computation, and a loopback HTTP service. Four procedural environments are selectable by a bounded natural-language rule interpreter. Native WebGL renders live panel contents; desktop pointer selection invokes a real application action. A WebXR immersive session and controller-ray selection path is implemented but requires a compatible physical headset to validate.
+
+Requirements: trusted Linux host (x86-64), Python 3.10+, working Docker access, sufficient local disk space for two digest-pinned images, and a WebGL browser. Running Docker requires operator authorization. No account, paid API, or third-party frontend dependency.
+
+```sh
+git clone https://github.com/Project-BlendR/BlendR.git
+cd BlendR
+python3 -m blendr_core.room --state "$HOME/.blendr/first-room" --pull-images
+```
+
+Open **http://127.0.0.1:8766/**. Use the scene prompt, application controls, or W A S D and arrow keys in the spatial viewport. Stop with Ctrl+C. Restart with the same command without `--pull-images`; named volumes and room metadata are retained. The state directory identifies the existing room; use a separate state directory to create another room. The initial pull downloads public images; subsequent starts require cached images. This service binds only to loopback and deliberately has no remote access gateway.
+
+Limitations: three fixed adapters, not arbitrary shell or Python input; no external browsing, general model inference, generated geometry, physical headset validation, process-memory restore or remote multi-user hosting. A headset browser on a separate device cannot directly reach the loopback service. A secure, explicitly authorized connection architecture is a separate integration task. See [runtime](blendr_core/room.py), [browser client](room/room.js), and [end-to-end workflow](.github/workflows/first-room.yml).
+
 ## First Contact / SIGNAL v0.4
 
 Explore the [interactive introduction source](docs/index.html) (download the HTML and open it in a browser to try it locally). The site contains a rule-based world composer, architecture explorer, project roadmap and contribution pathways. It uses no external scripts or inference services. The [local capability matcher](docs/contribute.html) suggests contribution briefs without collecting profiles or assigning tasks. The Observatory links to four actual contribution issues and offers an optional public GitHub API refresh.
