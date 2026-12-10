@@ -54,7 +54,9 @@ def main():
         path=Path(tmp)/"state"; app=None; chrome=None; sid=None
         log=(Path(tmp)/"runtime.log").open("w+"); driverlog=(Path(tmp)/"driver.log").open("w+")
         def launch(pull,extra=()):
-            args=[sys.executable,"-m","blendr_core.room","--state",str(path),"--port",str(p)]
+            entry="blendr_core.launch" if not pull and not extra else "blendr_core.room"
+            args=[sys.executable,"-m",entry,"--state",str(path),"--port",str(p)]
+            if entry=="blendr_core.launch":args.extend(["--offline","--no-browser"])
             if pull:args.append("--pull-images")
             args.extend(extra)
             return subprocess.Popen(args,stdout=log,stderr=log)
