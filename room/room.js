@@ -1,12 +1,14 @@
 "use strict";
 const $=id=>document.getElementById(id), canvas=$("world");
-let state=null,busy=false,session=null,ref=null,arranging=false,drag=null,looking=false,suppressClick=false;
+let state=null,revision=null,busy=false,session=null,ref=null,arranging=false,drag=null,looking=false,suppressClick=false,polling=false,syncFailed=false,flat=false,touch=null,gamepadEnabled=false,gamepadPrevious=null;
 const roles=["terminal","python","web"], titles=["TERMINAL","PYTHON","LOCAL WEB"], subtitles=["SELECT TO INCREMENT","SELECT TO COMPUTE","SELECT TO PUBLISH"];
 function show(s){state=s;applyLayout(s.layout);for(const k of roles)$(k+"-value").textContent=s[k];$("scene").textContent=s.scene.toUpperCase();$("status").textContent=Object.values(s.running).every(Boolean)?"3 / 3 APPLICATIONS RUNNING":"RUNTIME DEGRADED";if(renderer)renderer.update();}
+function accept(observation){if(observation.protocol!=="blendr.access/1"||!observation.state||typeof observation.revision!=="string")throw Error("Unsupported access protocol");revision=observation.revision;show(observation.state);$("sync").textContent="Synchronized";syncFailed=false;}
+async function refresh(){if(polling||busy||drag||arranging)return false;polling=true;try{const r=await fetch("/api/session",{cache:"no-store",signal:AbortSignal.timeout?AbortSignal.timeout(10000):undefined});if(!r.ok)throw Error("Runtime unavailable");const v=await r.json();if(!busy&&!drag&&!arranging){if(v.revision!==revision)accept(v);else{$("sync").textContent="Synchronized";syncFailed=false;}}return true}catch(e){syncFailed=true;$("sync").textContent="Disconnected · refresh manually";return false}finally{polling=false}}
 async function request(body){
- if(busy)return false;busy=true;$("feedback").textContent="Working…";
- try{const response=await fetch("/api/action",{method:"POST",headers:{"Content-Type":"application/json","X-BlendR-Local":"1"},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(data.error);show(data);$("feedback").textContent="Verified runtime response.";return true;}
- catch(e){$("feedback").textContent=e.message+" — no automatic retry.";return false;}
+ if(busy||polling||!revision||syncFailed){$("feedback").textContent="Refresh or wait for the current observation; action not sent.";return false}busy=true;$("feedback").textContent="Working…";
+ try{const response=await fetch("/api/action",{method:"POST",headers:{"Content-Type":"application/json","X-BlendR-Local":"1","X-BlendR-Revision":revision},body:JSON.stringify(body)});const data=await response.json();if(!response.ok){if(response.status===409){syncFailed=true;$("sync").textContent="World changed · refresh before resubmitting"}throw Error(data.error)}accept(data);$("feedback").textContent="Verified runtime response.";return true;}
+ catch(e){syncFailed=true;$("sync").textContent="Action outcome requires refresh";$("feedback").textContent=e.message+" — no automatic retry.";return false;}
  finally{busy=false;}
 }
 function trigger(role){if(role==="terminal")request({action:"terminal"});if(role==="python")request({action:"python",n:Number($("n").value)});if(role==="web")request({action:"web",note:$("note").value});}
@@ -52,7 +54,7 @@ function createRenderer(){
    panels.forEach((q,i)=>{rect(q.x,q.y,q.z+.001,q.w,q.h,[1,1,1,1],textures[i]);rect(q.x,-.85,q.z-.02,.08,.7,p[2])});
  }
  update();
- function desktop(now){if(session)return;const dt=lastFrame?Math.min((now-lastFrame)/1000,.05):0;lastFrame=now;advanceDesktop(dt);const w=Math.max(1,Math.floor(canvas.clientWidth*Math.min(devicePixelRatio,2))),h=Math.max(1,Math.floor(canvas.clientHeight*Math.min(devicePixelRatio,2)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);draw(perspective(Math.PI/2,w/h,.05,50),view());canvas.dataset.rendered="true";requestAnimationFrame(desktop)}
+ function desktop(now){if(session)return;if(flat||document.hidden){lastFrame=0;requestAnimationFrame(desktop);return}const dt=lastFrame?Math.min((now-lastFrame)/1000,.05):0;lastFrame=now;advanceDesktop(dt);const w=Math.max(1,Math.floor(canvas.clientWidth*Math.min(devicePixelRatio,2))),h=Math.max(1,Math.floor(canvas.clientHeight*Math.min(devicePixelRatio,2)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);draw(perspective(Math.PI/2,w/h,.05,50),view());canvas.dataset.rendered="true";requestAnimationFrame(desktop)}
  requestAnimationFrame(desktop);
  return {gl,update,draw,desktop};
 }
@@ -63,6 +65,7 @@ function resetView(){pos=[0,0,0];yaw=0;pitch=0;keysDown.clear()}
 function rotate(dx,dy){yaw+=dx;pitch=clamp(pitch+dy,-1.2,1.2)}
 function advanceDesktop(dt){
  if(!dt||session)return;
+ const gp=readGamepad(dt);
  const {r,f}=axes(),speed=(keysDown.has("shift")?4:1.8)*dt;
  const forward=[f[0],0,f[2]],norm=Math.hypot(forward[0],forward[2])||1;
  let movement=[0,0,0];
@@ -71,7 +74,8 @@ function advanceDesktop(dt){
  if(keysDown.has("a"))movement=add(movement,scale(r,-1));
  if(keysDown.has("d"))movement=add(movement,r);
  if(keysDown.has("q"))movement[1]-=1;if(keysDown.has("e"))movement[1]+=1;
- const length=Math.hypot(...movement);if(length)pos=add(pos,scale(movement,speed/length));
+ if(gp){movement=add(movement,add(scale(r,gp[0]),scale(forward,-gp[1]/norm)))}
+ const length=Math.hypot(...movement);if(length)pos=add(pos,scale(movement,speed/Math.max(1,length)));
  pos=[clamp(pos[0],-5,5),clamp(pos[1],-.7,1.2),clamp(pos[2],-2.1,3.5)];
  rotate((Number(keysDown.has("arrowleft"))-Number(keysDown.has("arrowright")))*dt*1.5,(Number(keysDown.has("arrowup"))-Number(keysDown.has("arrowdown")))*dt*1.5);
  canvas.dataset.pose=JSON.stringify({pos,yaw,pitch});
@@ -79,7 +83,7 @@ function advanceDesktop(dt){
 }
 canvas.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(moveKeys.has(k)){keysDown.add(k);e.preventDefault()}else if(k==="enter"&&!e.repeat){const role=centerRole();if(role&&!arranging)trigger(role);e.preventDefault()}else if(k==="escape"){keysDown.clear();if(document.pointerLockElement===canvas)document.exitPointerLock();}});
 window.addEventListener("keyup",e=>keysDown.delete(e.key.toLowerCase()));
-window.addEventListener("blur",()=>{keysDown.clear();looking=false;drag=null;applyLayout(state?.layout)});
+window.addEventListener("blur",()=>{keysDown.clear();touch=null;gamepadPrevious=null;looking=false;drag=null;applyLayout(state?.layout)});
 canvas.addEventListener("blur",()=>keysDown.clear());
 document.addEventListener("pointerlockchange",()=>{const locked=document.pointerLockElement===canvas;document.body.classList.toggle("captured",locked);$("capture").textContent=locked?"Release mouse":"Mouse look";keysDown.clear()});
 $("capture").onclick=async()=>{if(!renderer)return;if(document.pointerLockElement===canvas){document.exitPointerLock();return}try{if(arranging)setArrange(false);canvas.focus();await canvas.requestPointerLock()}catch(e){$("feedback").textContent="Mouse capture unavailable; right-drag and arrow keys still work."}};
@@ -87,16 +91,18 @@ document.addEventListener("pointerlockerror",()=>{$("feedback").textContent="Mou
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
 canvas.addEventListener("pointerdown",e=>{
  if(session)return;canvas.focus();suppressClick=false;
+ if(e.pointerType==="touch"&&!arranging){touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId);return}
  if(e.button===2&&document.pointerLockElement!==canvas){looking=true;canvas.setPointerCapture(e.pointerId);e.preventDefault();return}
  if(e.button===0&&arranging&&!busy){const ray=screenRay(e),role=hit(pos,ray),point=pointOnPanels(ray),q=panels.find(p=>p.role===role);if(q&&point){drag={q,dx:q.x-point[0],dy:q.y-point[1]};canvas.setPointerCapture(e.pointerId);e.preventDefault()}}
 });
 canvas.addEventListener("pointermove",e=>{
  if(session)return;
+ if(touch&&touch.id===e.pointerId){const dx=e.clientX-touch.x,dy=e.clientY-touch.y;if(Math.abs(dx)+Math.abs(dy)>2)touch.moved=true;rotate(-dx*.003,-dy*.003);touch.x=e.clientX;touch.y=e.clientY;return}
  if(document.pointerLockElement===canvas||looking){rotate(-e.movementX*.0025,-e.movementY*.0025);return}
  if(drag){const point=pointOnPanels(screenRay(e));if(point){drag.q.x=clamp(point[0]+drag.dx,-3,3);drag.q.y=clamp(point[1]+drag.dy,-1,1.5)}}
 });
-canvas.addEventListener("pointerup",e=>{if(looking){looking=false;suppressClick=true}if(drag){const q=drag.q;drag=null;suppressClick=true;commitPanel(q)}if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)});
-canvas.addEventListener("pointercancel",()=>{looking=false;drag=null;suppressClick=true;applyLayout(state?.layout)});
+canvas.addEventListener("pointerup",e=>{if(touch&&touch.id===e.pointerId){if(!touch.moved){const role=hit(pos,screenRay(e));if(role)trigger(role)}touch=null;suppressClick=true}if(looking){looking=false;suppressClick=true}if(drag){const q=drag.q;drag=null;suppressClick=true;commitPanel(q)}if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)});
+canvas.addEventListener("pointercancel",()=>{touch=null;looking=false;drag=null;suppressClick=true;applyLayout(state?.layout)});
 canvas.addEventListener("click",e=>{if(session||arranging||suppressClick){suppressClick=false;return}const role=document.pointerLockElement===canvas?centerRole():hit(pos,screenRay(e));if(role)trigger(role)});
 canvas.addEventListener("wheel",e=>{if(!arranging||busy||drag)return;const role=hit(pos,screenRay(e)),q=panels.find(p=>p.role===role);if(!q)return;e.preventDefault();q.scale=clamp(q.scale+(e.deltaY<0?.1:-.1),.65,1.4);q.w=1.65*q.scale;q.h=.93*q.scale;commitPanel(q)},{passive:false});
 function setArrange(on){arranging=on;document.body.classList.toggle("arranging",on);$("edit-layout").setAttribute("aria-pressed",String(on));$("hint").textContent=on?"Arrange mode · drag panels · scroll to resize · changes saved to room":"WASD · arrows · click a panel · right-drag to look · VR: point and select";if(on&&document.pointerLockElement===canvas)document.exitPointerLock()}
@@ -123,4 +129,36 @@ async function startXR(){
 }
 $("xr").onclick=()=>session?session.end():startXR();
 if(navigator.xr&&renderer)navigator.xr.isSessionSupported("immersive-vr").then(ok=>{if(ok){$("xr").disabled=false;$("xr").textContent="Enter VR"}}).catch(()=>{});
-fetch("/api/state",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error("Local runtime unavailable");show(await r.json())}).catch(e=>$("status").textContent=e.message);
+function setFlat(on){flat=on||!renderer;document.body.classList.toggle("flat-mode",flat);$("mode").setAttribute("aria-pressed",String(flat));$("mode").textContent=flat?"3D mode":"2D mode";$("mode").disabled=!renderer;keysDown.clear();gamepadPrevious=null;if(flat&&document.pointerLockElement===canvas)document.exitPointerLock();}
+$("mode").onclick=()=>setFlat(!flat);
+setFlat(!renderer||matchMedia("(prefers-reduced-motion: reduce)").matches);
+canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();renderer=null;setFlat(true);$("feedback").textContent="Graphics context lost; 2D access remains available. Reload explicitly for 3D."});
+for(const button of document.querySelectorAll("[data-move]")){
+ const key=button.dataset.move;
+ button.addEventListener("pointerdown",e=>{button.setPointerCapture(e.pointerId);keysDown.add(key);e.preventDefault()});
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(type,()=>keysDown.delete(key));
+}
+$("touch-select").onclick=()=>{const role=centerRole();if(role&&!arranging)trigger(role)};
+function readGamepad(dt){
+ if(!gamepadEnabled||flat||document.hidden||!document.hasFocus())return null;
+ let gp;try{gp=Array.from(navigator.getGamepads?.()||[]).find(x=>x&&x.connected&&x.mapping==="standard")}catch{return null}
+ if(!gp){gamepadPrevious=null;return null}
+ const pressed=[Boolean(gp.buttons[0]?.pressed),Boolean(gp.buttons[1]?.pressed)];
+ if(gamepadPrevious&&gamepadPrevious.index===gp.index){
+  if(pressed[0]&&!gamepadPrevious.pressed[0]&&!arranging){const role=centerRole();if(role)trigger(role)}
+  if(pressed[1]&&!gamepadPrevious.pressed[1])resetView()
+ }
+ gamepadPrevious={index:gp.index,pressed};
+ const axis=i=>{const v=Number(gp.axes[i])||0;return Math.abs(v)<.18?0:clamp(v,-1,1)};
+ rotate(-axis(2)*dt*1.8,-axis(3)*dt*1.8);
+ return [axis(0),axis(1)]
+}
+$("gamepad").disabled=typeof navigator.getGamepads!=="function";
+$("gamepad").onclick=()=>{gamepadEnabled=!gamepadEnabled;gamepadPrevious=null;$("gamepad").textContent=gamepadEnabled?"Gamepad on":"Gamepad off";$("gamepad").setAttribute("aria-pressed",String(gamepadEnabled));if(gamepadEnabled)canvas.focus()};
+$("capabilities").textContent=[renderer?"WebGL":"2D only",matchMedia("(pointer: coarse)").matches?"touch":"pointer",navigator.xr?"XR API":"no XR API",typeof navigator.getGamepads==="function"?"gamepad API":"no gamepad API"].join(" · ");
+$("refresh").onclick=()=>{if(arranging)setArrange(false);refresh()};
+document.addEventListener("visibilitychange",()=>{keysDown.clear();touch=null;gamepadPrevious=null;if(!document.hidden&&!syncFailed)refresh()});
+window.addEventListener("online",()=>{$("sync").textContent="Network returned · refresh manually";syncFailed=true});
+window.addEventListener("offline",()=>{syncFailed=true;$("sync").textContent="Offline · changes not queued"});
+refresh();
+setInterval(()=>{if(!document.hidden&&!syncFailed&&!arranging&&!drag&&!busy)refresh()},5000);
