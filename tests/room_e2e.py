@@ -145,6 +145,22 @@ def main():
             mouse("mouseMoved",x+85,y+20,"right",2)
             mouse("mouseReleased",x+85,y+20,"right")
             check(wait(lambda:execute("return Math.abs(JSON.parse(document.querySelector('#world').dataset.pose).yaw)>.05")),"desktop mouse-look drag")
+            def click_button(selector):
+                bx,by=execute("const r=document.querySelector("+json.dumps(selector)+").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]")
+                mouse("mousePressed",bx,by,"left",1);mouse("mouseReleased",bx,by,"left")
+            click_button("#capture")
+            check(wait(lambda:execute("return document.pointerLockElement===document.querySelector('#world') && document.body.classList.contains('captured') || document.querySelector('#feedback').textContent.includes('Mouse capture unavailable')")),"desktop pointer capture or explicit unsupported fallback")
+            if execute("return !!document.pointerLockElement"):
+                execute("document.exitPointerLock()")
+                check(wait(lambda:execute("return !document.pointerLockElement && !document.body.classList.contains('captured')")),"desktop pointer release")
+            else: print("ROOM_LIMIT pointer capture unavailable in hosted browser",flush=True)
+            click_button("#fullscreen")
+            check(wait(lambda:execute("return !!document.fullscreenElement || document.querySelector('#feedback').textContent.includes('Fullscreen unavailable')")),"desktop fullscreen or explicit unsupported fallback")
+            if execute("return !!document.fullscreenElement"):
+                execute("document.exitFullscreen()")
+                check(wait(lambda:execute("return !document.fullscreenElement")),"desktop fullscreen exit")
+            else: print("ROOM_LIMIT fullscreen unavailable in hosted browser",flush=True)
+            x,y=execute("const r=document.querySelector('#world').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]")
             execute("document.querySelector('#reset-view').click();document.querySelector('#n').value='50';document.querySelector('#world').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))")
             check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='1225'")),"desktop centered keyboard selection invokes computation")
             execute("document.querySelector('#edit-layout').click()")
