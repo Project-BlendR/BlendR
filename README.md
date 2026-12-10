@@ -6,9 +6,9 @@ Imagine putting on a VR headset and saying: *"Take me to an orbital research sta
 
 BlendR is an open engineering project aiming to turn such intentions into executable, persistent environments by connecting existing applications, containers, virtual machines, simulations, agents and immersive interfaces. It is not a new game engine or a replacement for existing software.
 
-## First Contact / SIGNAL v0.3
+## First Contact / SIGNAL v0.4
 
-Explore the [interactive introduction source](docs/index.html) (download the HTML and open it in a browser to try it locally). The site contains a rule-based world composer, architecture explorer, project roadmap and contribution pathways. It uses no external scripts or inference services. The Observatory links to four actual contribution issues and offers an optional public GitHub API refresh.
+Explore the [interactive introduction source](docs/index.html) (download the HTML and open it in a browser to try it locally). The site contains a rule-based world composer, architecture explorer, project roadmap and contribution pathways. It uses no external scripts or inference services. The [local capability matcher](docs/contribute.html) suggests contribution briefs without collecting profiles or assigning tasks. The Observatory links to four actual contribution issues and offers an optional public GitHub API refresh.
 
 The [CapabilityGraph](docs/capability-graph.json) now records objectives, prerequisites, evidence and links to contribution tasks; its [interactive explorer](docs/capability-graph.html) can be served locally from `docs/` using `python -m http.server 8000`. See the [schema](protocol/capability-graph.schema.json). It is a manually maintained public snapshot, not an automated capability resolver.
 
@@ -44,7 +44,7 @@ BlendR proposes computational coordination of an open, opt-in contributor networ
 | First Light | Deterministic world specification and planning | Standard-library WorldSpec port validated in hosted CI |
 | Bootstrap | Reproducible execution infrastructure | Public repository, hosted Python CI and scoped container probe validated |
 | Mycelium | Resolve missing capabilities and investigate alternatives | Research |
-| Symbiosis | Voluntary contributor coordination | Protocol design |
+| Symbiosis | Voluntary contributor coordination | Local transactional lease prototype and browser matching |
 | SIGNAL | Public learning and exploration interface | Interactive introduction and public issue integration implemented |
 
 ## Operation Convergence — read-only planning
@@ -78,6 +78,10 @@ The example capability adapters are illustrative, not runnable software. Planner
 The [headless fixture](examples/headless-demo.json) is compiled by WorldSpec and executed through [fixed reviewed Capsule adapters](blendr_core/capsule.py). A [successful hosted run](https://github.com/Project-BlendR/BlendR/actions/runs/48543877082) instantiated a shell, Python computation and loopback HTTP service in separate restricted containers, then recreated each from its named volume and verified its output. The run rejected an unauthorized network request before provisioning and cleaned up its volumes.
 
 This is sequential, same-job application-data recovery, not concurrent VR, process-memory suspension or durable cross-run world hosting. The original browser adapter remains illustrative. Runtime entry is limited to the reviewed CI fixture.
+
+## Symbiosis v0.1 — local coordination
+
+The [SQLite ledger](blendr_core/ledger.py) persists exclusive local leases, attempt limits, blocked-state fingerprints, explicit expiry and withdrawal, and structural evidence review. An unchanged blocked or completed state cannot be claimed again. This is a local trusted-operator prototype, not a federated identity service or remotely deployed scheduler; contributor enrollment and authenticated review remain outstanding.
 
 ## Where to start
 
