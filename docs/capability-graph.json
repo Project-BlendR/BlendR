@@ -198,13 +198,16 @@
       "label": "First Room desktop inhabitable computation",
       "kind": "objective",
       "status": "validated",
-      "description": "Real WebGL frame, spatial panel selection invoking live Python, three concurrent application roles and cross-process recovery verified in hosted Chrome/Docker integration test.",
+      "description": "First-class PC embodiment: real WebGL, continuous keyboard locomotion, mouse look/capture, fullscreen, spatial selection of live applications, drag/resize of shared panels and same-host recovery of application, scene and layout state. Local launcher validated on Linux; Windows native unit and locking tests passed, full Windows Docker integration unverified.",
       "requires": [
         "mvr"
       ],
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
-        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506",
+        "https://github.com/Project-BlendR/BlendR/commit/5b005fff5a05f38065695f3d479b131b021f61b8",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48552662765",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48552662591"
       ]
     },
     {
