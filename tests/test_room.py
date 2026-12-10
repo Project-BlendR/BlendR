@@ -1,4 +1,6 @@
 import unittest
+from types import SimpleNamespace
+from blendr_core.room import gateway_config
 from blendr_core.room import scene_from_intent, validate_action
 class RoomInputTests(unittest.TestCase):
     def test_scene(self):
@@ -16,3 +18,17 @@ class RoomInputTests(unittest.TestCase):
                   {"action":"python","n":10001},{"action":"web","note":"a\nb"},
                   {"action":"terminal","extra":1},{"action":"web","note":"x"*161},[]):
             with self.assertRaises(ValueError): validate_action(x)
+
+class GatewayTests(unittest.TestCase):
+    def args(self,**changes):
+        values={"bind":"127.0.0.1","tls_cert":None,"tls_key":None,"hostname":None,"token_file":None,"port":8766}
+        values.update(changes);return SimpleNamespace(**values)
+    def test_default_loopback(self):
+        self.assertEqual(gateway_config(self.args()),(None,None,None))
+    def test_plain_lan_denied(self):
+        with self.assertRaisesRegex(ValueError,"non-loopback"):gateway_config(self.args(bind="192.168.1.2"))
+    def test_partial_tls_denied(self):
+        with self.assertRaisesRegex(ValueError,"all required"):gateway_config(self.args(tls_cert="cert"))
+    def test_wildcard_public_denied(self):
+        for addr in ("0.0.0.0","8.8.8.8"):
+            with self.assertRaisesRegex(ValueError,"RFC1918"):gateway_config(self.args(bind=addr,tls_cert="cert",tls_key="key",hostname="host",token_file="token"))
