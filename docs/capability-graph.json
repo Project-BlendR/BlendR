@@ -81,8 +81,8 @@
       "id": "xr",
       "label": "Spatial application integration",
       "kind": "capability",
-      "status": "unverified",
-      "description": "Compare feasible OpenXR-compatible paths for displaying and interacting with applications.",
+      "status": "implemented",
+      "description": "Native WebGL spatial composition and pointer selection passed hosted browser tests; WebXR immersive session/controller path implemented, physical headset and general OpenXR application integration not verified.",
       "requires": [
         "repo"
       ],
@@ -92,7 +92,10 @@
         "Remote rendering and streaming",
         "Native engine integration"
       ],
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
+      ]
     },
     {
       "id": "interface-test",
@@ -128,41 +131,48 @@
       "label": "Recoverable application state",
       "kind": "capability",
       "status": "validated",
-      "description": "Same-job named-volume recovery across container recreation observed for all three reviewed roles; volumes cleaned up. Cross-run durable storage and process-memory snapshots remain unverified.",
+      "description": "Named-volume data recovery across both container recreation and separate runtime process restart on the same Docker host observed; no process-memory or cross-host snapshot.",
       "requires": [
         "capsule"
       ],
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/7470e69293d18ab30078603807d3bb902d348c8c",
-        "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082"
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082",
+        "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
       ]
     },
     {
       "id": "mvr",
       "label": "Minimum viable reality",
       "kind": "objective",
-      "status": "implemented",
-      "description": "Headless three-role sequential demo executed with recovery. Concurrent live environment, interactive surfaces and durable cross-run state are not established.",
+      "status": "validated",
+      "description": "First Room ran three concurrent isolated roles, invoked each through the browser and restored all application data and scene after a separate runtime process restart on the same host.",
       "requires": [
         "capsule",
         "continuity"
       ],
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/7470e69293d18ab30078603807d3bb902d348c8c",
-        "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082"
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082",
+        "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
       ]
     },
     {
       "id": "immersive",
       "label": "Inhabitable computation",
       "kind": "objective",
-      "status": "planned",
-      "description": "Expose the minimum viable reality through a tested immersive interface.",
+      "status": "implemented",
+      "description": "Interactive desktop 3D inhabitable computation validated as a scoped milestone; physical VR session, arbitrary application surfaces and natural-language model inference remain unverified or unimplemented.",
       "requires": [
         "mvr",
         "xr"
       ],
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
+      ]
     },
     {
       "id": "ci-python",
@@ -176,6 +186,20 @@
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/3597be7435a8eae465c306c5bf6260af00c3d705",
         "https://github.com/Project-BlendR/BlendR/actions/runs/48084201516"
+      ]
+    },
+    {
+      "id": "room-desktop",
+      "label": "First Room desktop inhabitable computation",
+      "kind": "objective",
+      "status": "validated",
+      "description": "Real WebGL frame, spatial panel selection invoking live Python, three concurrent application roles and cross-process recovery verified in hosted Chrome/Docker integration test.",
+      "requires": [
+        "mvr"
+      ],
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/1133a107bfc884aecf7123953efeda32269e1eeb",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48546486506"
       ]
     }
   ]
