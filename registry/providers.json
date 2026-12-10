@@ -6,7 +6,8 @@
       "kind": "hosted-ci",
       "capabilities": [
         "python",
-        "authorized_linux_runner"
+        "authorized_linux_runner",
+        "container_runtime"
       ],
       "state": "validated",
       "scope": [
@@ -15,12 +16,11 @@
       "consent": true,
       "incremental_cost_eur": 0,
       "evidence": [
-        "https://github.com/Project-BlendR/BlendR/actions/runs/48084201516"
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48084201516",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543202321"
       ],
-      "candidate_capabilities": [
-        "container_runtime"
-      ],
-      "notes": "Only fixed reviewed probes on standard public-repository hosted runners. No secrets, persistent workers or arbitrary commands."
+      "candidate_capabilities": [],
+      "notes": "Only fixed reviewed probes on standard public-repository hosted runners. No secrets, persistent workers or arbitrary commands. Scoped container controls observed; arbitrary dispatch and contributor enrollment remain disabled."
     },
     {
       "id": "podman-hosted",
