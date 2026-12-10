@@ -1,0 +1,108 @@
+{
+  "version": "0.1.0",
+  "as_of": "2026-12-10",
+  "review": "GitHub Actions jobs and raw logs retrieved through project connector and reviewed by the authoring assistant; no external peer reproduction or authenticated reviewer attestation claimed.",
+  "records": [
+    {
+      "id": "isolation-20261210",
+      "task": "task-ci",
+      "revision": "f86569dc96babd563640c9e4935d21048e067767",
+      "run_id": 48543202321,
+      "job_id": 149140402913,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48543202321",
+      "observed": {
+        "nonroot": true,
+        "no_effective_capabilities": true,
+        "no_new_privileges": true,
+        "loopback_only": true,
+        "readonly_root": true,
+        "cgroup_limits": true,
+        "memory_bytes": 67108864,
+        "cpu_nanos": 500000000,
+        "pid_limit": 32
+      },
+      "scope": "One benign pinned workload on a disposable hosted VM; not a general security certification."
+    },
+    {
+      "id": "worldspec-20261210",
+      "task": "task-spec",
+      "revision": "f86569dc96babd563640c9e4935d21048e067767",
+      "run_id": 48543202009,
+      "job_id": 149140402365,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48543202009",
+      "observed": {
+        "unit_tests": 39,
+        "worldspec_tests": 14
+      },
+      "scope": "Dependency-free port of original planning contract; example adapters illustrative."
+    },
+    {
+      "id": "capsule-20261210",
+      "task": "task-capsule",
+      "revision": "7470e69293d18ab30078603807d3bb902d348c8c",
+      "run_id": 48543877082,
+      "job_id": 149142736138,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082",
+      "observed": {
+        "unauthorized_request_rejected": true,
+        "roles": [
+          {
+            "id": "terminal",
+            "start": "terminal-state",
+            "restore": "terminal-state"
+          },
+          {
+            "id": "python",
+            "start": "4950",
+            "restore": "4950"
+          },
+          {
+            "id": "web",
+            "start": "web-state",
+            "restore": "web-state"
+          }
+        ]
+      },
+      "scope": "Three sequential isolated roles; named volumes persist across recreation within one job and are removed afterward."
+    },
+    {
+      "id": "ledger-20261210",
+      "task": "task-leases",
+      "revision": "c794068421afb08bec5a03f156221b8bd6efad86",
+      "run_id": 48544666385,
+      "job_id": 149145507994,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48544666385",
+      "observed": {
+        "unit_tests": 50,
+        "ledger_tests": 7
+      },
+      "scope": "Local SQLite coordination; no network service, live contributor enrollment or authenticated review."
+    },
+    {
+      "id": "signal-20261210",
+      "task": "task-signal",
+      "revision": "c794068421afb08bec5a03f156221b8bd6efad86",
+      "run_id": 48544666407,
+      "job_id": 149145507202,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48544666407",
+      "observed": {
+        "browser": "Google Chrome 158.0.8127.88",
+        "checks": [
+          "composer renders",
+          "architecture selection",
+          "matching navigation",
+          "mobile width",
+          "XR capability match",
+          "graph loaded",
+          "graph filter"
+        ]
+      },
+      "scope": "Local HTTP/headless browser smoke checks; not hosted Pages verification or independent accessibility audit."
+    }
+  ]
+}
