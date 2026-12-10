@@ -14,6 +14,14 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
+from html.parser import HTMLParser
+
+class LiteFields(HTMLParser):
+    def __init__(self): super().__init__(); self.fields={}
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=='input' and a.get('name') in ('csrf','revision'): self.fields[a['name']]=a.get('value')
 
 def http(url,body=None,headers=None,context=None):
     data=None if body is None else json.dumps(body).encode()
@@ -173,6 +181,53 @@ def main():
             check(wait(lambda:http(base+"/api/state")["layout"]["python"]["scale"]>1),"desktop resize persists panel scale")
             wait(lambda:execute("return !busy"))
             execute("document.querySelector('#edit-layout').click();document.querySelector('#desktop').click()")
+            # A separate process is a second semantic client of the same runtime.
+            old=http(base+"/api/session")
+            cli=json.loads(subprocess.check_output([sys.executable,"-m","blendr_core.access","--url",base,"state"],text=True))
+            check(cli==old,"independent CLI observes the same world revision")
+            changed=json.loads(subprocess.check_output([sys.executable,"-m","blendr_core.access","--url",base,
+                "--revision",old["revision"],"compute","77"],text=True))
+            check(changed["state"]["python"]=="2926","semantic CLI invokes real isolated Python")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='2926'")),"browser synchronizes independent client mutation")
+            try:http(base+"/api/action",{"action":"python","n":1},{"Origin":base,"X-BlendR-Local":"1","X-BlendR-Revision":old["revision"]})
+            except urllib.error.HTTPError as e:check(e.code==409,"stale client action rejected")
+            else:raise AssertionError("stale action applied")
+            check(http(base+"/api/session")==changed,"conflict leaves current world unchanged")
+            with urllib.request.urlopen(base+"/lite",timeout=10) as response: lite=response.read().decode()
+            fields=LiteFields();fields.feed(lite)
+            check("<script" not in lite and "2926" in lite and set(fields.fields)=={"csrf","revision"},"no-JavaScript text interface reflects real world")
+            def form(values):
+                return urllib.request.urlopen(urllib.request.Request(base+"/lite/action",data=urlencode(values).encode(),
+                    headers={"Content-Type":"application/x-www-form-urlencoded","Origin":base}),timeout=10)
+            try:form({**fields.fields,"csrf":"bad","action":"web","note":"denied"})
+            except urllib.error.HTTPError as e:check(e.code==403,"text form CSRF rejected")
+            else:raise AssertionError("invalid form accepted")
+            with form({**fields.fields,"action":"web","note":"<script>not code</script>"}) as response: lite=response.read().decode()
+            check("&lt;script&gt;not code&lt;/script&gt;" in lite and "<script>" not in lite,"text form executes and escapes user content")
+            check(wait(lambda:execute("return document.querySelector('#web-value').textContent==='<script>not code</script>'")),"browser synchronizes text-only client")
+            # Mobile viewport + native Chrome touch dispatch, not physical phone hardware.
+            def cdp(cmd,params):return http(wd+"/session/"+sid+"/goog/cdp/execute",{"cmd":cmd,"params":params})
+            cdp("Emulation.setDeviceMetricsOverride",{"width":390,"height":844,"deviceScaleFactor":1,"mobile":True})
+            cdp("Emulation.setTouchEmulationEnabled",{"enabled":True,"maxTouchPoints":1})
+            http(wd+"/session/"+sid+"/url",{"url":base})
+            check(wait(lambda:execute("return document.querySelector('#world').dataset.rendered==='true' && document.querySelector('#sync').textContent==='Synchronized'")),"mobile viewport renders live world")
+            check(execute("return getComputedStyle(document.querySelector('#touch-controls')).display!=='none'"),"mobile touch controls exposed")
+            execute("document.querySelector('#reset-view').click();window.scrollTo(0,0)")
+            tx,ty=execute("const r=document.querySelector('#world').getBoundingClientRect();return [r.left+r.width*.5,r.top+r.height*.5]")
+            cdp("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":tx,"y":ty}]})
+            cdp("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":tx+60,"y":ty+20}]})
+            cdp("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+            check(wait(lambda:execute("return Math.abs(JSON.parse(document.querySelector('#world').dataset.pose).yaw)>.05")),"mobile touch drag changes view")
+            execute("document.querySelector('#mode').click()")
+            check(execute("return document.body.classList.contains('flat-mode') && getComputedStyle(document.querySelector('.viewport')).display==='none'"),"low-power mode removes 3D viewport")
+            execute("document.querySelector('#n').value='88';document.querySelector('#python').requestSubmit()")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='3828'")),"2D mode invokes real Python workload")
+            # Force absence of WebGL at the browser API boundary.
+            cdp("Page.addScriptToEvaluateOnNewDocument",{"source":"const oldGet=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t==='webgl'?null:oldGet.call(this,t,...a)}"})
+            http(wd+"/session/"+sid+"/url",{"url":base})
+            check(wait(lambda:execute("return document.body.classList.contains('flat-mode') && document.querySelector('#python-value').textContent==='3828'")),"automatic non-WebGL fallback keeps application state")
+            execute("document.querySelector('#prompt').value='ocean';document.querySelector('#intent').requestSubmit()")
+            check(wait(lambda:execute("return document.querySelector('#sync').textContent==='Synchronized' && document.querySelector('#feedback').textContent==='Verified runtime response.'")),"non-WebGL client can mutate scene")
             before=http(base+"/api/state")
             stop(app);app=None
             app=launch(False);after=wait(ready,60)
@@ -207,6 +262,12 @@ def main():
             actual=http(secure+"/api/action",{"action":"terminal"},
                 {**auth,"Origin":secure,"X-BlendR-Local":"1"},ctx)
             check(actual["terminal"]=="2","authenticated TLS mutation invokes workload")
+            # Verified TLS is mandatory for remote semantic access.
+            sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+            from blendr_core.access import Client
+            remote=Client(secure,token,str(cert));seen=remote.observe()
+            check(seen["state"]==actual,"authenticated semantic client observes same TLS world")
+            check(remote.act({"action":"python","n":10},seen["revision"])["state"]["python"]=="45","authenticated semantic client mutates real workload")
             print("FIRST_ROOM_E2E_PASS",flush=True)
         finally:
             if sid:
