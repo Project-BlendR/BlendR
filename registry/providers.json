@@ -11,7 +11,8 @@
       ],
       "state": "validated",
       "scope": [
-        "task-ci"
+        "task-ci",
+        "task-capsule"
       ],
       "consent": true,
       "incremental_cost_eur": 0,
@@ -20,7 +21,7 @@
         "https://github.com/Project-BlendR/BlendR/actions/runs/48543202321"
       ],
       "candidate_capabilities": [],
-      "notes": "Only fixed reviewed probes on standard public-repository hosted runners. No secrets, persistent workers or arbitrary commands. Scoped container controls observed; arbitrary dispatch and contributor enrollment remain disabled."
+      "notes": "Only fixed reviewed probes on standard public-repository hosted runners. No secrets, persistent workers or arbitrary commands. Scoped container controls observed; arbitrary dispatch and contributor enrollment remain disabled. Fixed headless demo additionally authorized; no other execution authority."
     },
     {
       "id": "podman-hosted",
