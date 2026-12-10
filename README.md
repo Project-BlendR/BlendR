@@ -6,6 +6,34 @@ Imagine putting on a VR headset and saying: *"Take me to an orbital research sta
 
 BlendR is an open engineering project aiming to turn such intentions into executable, persistent environments by connecting existing applications, containers, virtual machines, simulations, agents and immersive interfaces. It is not a new game engine or a replacement for existing software.
 
+## OMNIPRESENCE — Universal Access v0.3
+
+Run the world once on a supported host, then access it from other devices. Access devices do not need Docker, Python, a GPU or an installed BlendR client; a compatible browser suffices. The host must remain online. This is a single-operator world shared across clients, not a public hosting platform.
+
+| Device | Interface |
+|---|---|
+| PC / laptop | Desktop WebGL, keyboard and mouse |
+| Phone / tablet | Responsive touch controls; 2D fallback |
+| TV / thin client | Browser 2D or 3D, standard gamepad where supported |
+| Low-powered or no-JS browser | `/lite` text and form interface |
+| Terminal / software agent | Versioned JSON API or Python CLI |
+| Headset | WebXR where available; physical verification pending |
+
+Use **2D mode** to stop 3D rendering, or **Text mode** for the script-free interface. Reduced-motion preference and missing WebGL automatically select 2D. Changes from one client are visible to other connected browser clients on their next observation (normally within five seconds). A stale revision rejects a mutation; refresh and deliberately resubmit. No automatic mutation retry. Camera pose remains device-local.
+
+**Access from another device:** on the host, use the authenticated HTTPS configuration below on a specific private network interface. On the device, open the configured HTTPS origin and sign in using the operator's token. For access outside the local network, use an existing authorized private VPN/overlay and a certificate trusted by the accessing browser. On Linux, `--allow-overlay` permits binding a specific 100.64.0.0/10 address in addition to RFC1918 private addresses. This does not create, configure or deploy a VPN, a relay or a public URL. Do not expose the service to the public Internet. Device/network/certificate setup remains the operator's responsibility.
+
+**Semantic client** (Python standard library; no Docker required on client):
+
+```sh
+python3 -m blendr_core.access --url http://127.0.0.1:8766 state
+python3 -m blendr_core.access --url http://127.0.0.1:8766 --revision <observed-revision> compute 100
+```
+
+For remote TLS, use `--url https://your-authorized-host:8766 --auth` and optionally `--ca /path/to/trusted-ca.pem`. Enter the token at the prompt. Do not disable certificate verification. See [Access Protocol v1](protocol/access-v1.md) for agent and application integration. The legacy state GET is read-only; all JSON mutations require an observed revision.
+
+No server-side video streaming, public Internet endpoint, arbitrary device/OS certification or multi-user access is claimed. Smart TV/browser and physical phone/headset compatibility must be independently tested. The scope is the existing three reviewed applications.
+
 ## First Room — Desktop Embodiment v0.2
 
 A local, interactive 3D room connected to three concurrently running restricted Docker applications: BusyBox terminal, CPython computation, and a loopback HTTP service. Four procedural environments are selectable by a bounded natural-language rule interpreter. Native WebGL renders live panel contents; desktop pointer selection invokes a real application action. A WebXR immersive session and controller-ray selection path is implemented but requires a compatible physical headset to validate.
