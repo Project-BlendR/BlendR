@@ -127,6 +127,36 @@
         "arbitrary_shell_denied": true
       },
       "scope": "Hosted Chrome desktop WebGL and Docker integration. No physical headset, general arbitrary software, or cross-host storage."
+    },
+    {
+      "id": "first-room-tls-xr-20261210",
+      "task": "task-immersive",
+      "revision": "07e6f41906aefb50aff1f9d0f16058f23d83541d",
+      "run_id": 48547424857,
+      "job_id": 149155164656,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48547424857",
+      "observed": {
+        "unit_tests": 58,
+        "e2e_checks": 22,
+        "desktop_webgl": true,
+        "simulated_xr": {
+          "session_entry": true,
+          "two_views": true,
+          "controller_python_result": 51360,
+          "session_exit": true
+        },
+        "tls": {
+          "authenticated_state": true,
+          "missing_credentials_denied": true,
+          "wrong_credentials_denied": true,
+          "wrong_host_denied": true,
+          "cross_origin_denied": true,
+          "authenticated_mutation": true
+        },
+        "physical_xr": false
+      },
+      "scope": "Actual Chrome and Docker; injected XR test double, not native headset runtime; HTTPS checked on loopback using a trusted test certificate. No public network deployment."
     }
   ]
 }
