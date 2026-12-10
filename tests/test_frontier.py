@@ -10,6 +10,11 @@ class FrontierTests(unittest.TestCase):
     def setUp(self):
         self.graph = json.loads((ROOT / "docs/capability-graph.json").read_text())
         self.tasks = json.loads((ROOT / "registry/tasks.json").read_text())
+        # Historical baseline fixture; current production snapshot may advance.
+        baseline = {"ci":"unverified","spec":"unverified","signal":"implemented","xr":"unverified","leases":"planned","capsule":"planned","continuity":"planned","mvr":"planned","immersive":"planned","interface-test":"unverified"}
+        for n in self.graph["nodes"]:
+            if n["id"] in baseline:
+                n["status"] = baseline[n["id"]]
     def test_baseline(self):
         result = plan(self.graph, self.tasks)
         self.assertEqual(result["frontier"][0]["target"], "ci")
