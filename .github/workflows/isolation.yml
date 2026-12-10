@@ -1,0 +1,23 @@
+name: Bounded container isolation probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bootstrap/probes/isolation.py'
+      - '.github/workflows/isolation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: blendr-isolation
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository == 'Project-BlendR/BlendR' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run fixed scoped probe
+        run: python3 -m bootstrap.probes.isolation

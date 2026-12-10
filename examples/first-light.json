@@ -1,0 +1,86 @@
+{
+  "world": {
+    "apiVersion": "blendr.dev/v0.1",
+    "kind": "World",
+    "metadata": {
+      "id": "first-light",
+      "revision": 1
+    },
+    "environment": {
+      "mode": "headless",
+      "description": "A research station overlooking Saturn, with browser, terminal and Python workspace."
+    },
+    "components": [
+      {
+        "id": "browser",
+        "capability": "web-browser",
+        "dependsOn": [],
+        "interface": "surface",
+        "state": "persistent",
+        "permissions": [],
+        "resources": {
+          "cpuMillis": 1000,
+          "memoryMiB": 1024
+        }
+      },
+      {
+        "id": "terminal",
+        "capability": "linux-terminal",
+        "dependsOn": [],
+        "interface": "terminal",
+        "state": "persistent",
+        "permissions": [],
+        "resources": {
+          "cpuMillis": 250,
+          "memoryMiB": 128
+        }
+      },
+      {
+        "id": "python",
+        "capability": "python-runtime",
+        "dependsOn": [],
+        "interface": "terminal",
+        "state": "persistent",
+        "permissions": [],
+        "resources": {
+          "cpuMillis": 500,
+          "memoryMiB": 512
+        }
+      }
+    ]
+  },
+  "registry": {
+    "web-browser": {
+      "adapter": "container.surface",
+      "interfaces": [
+        "surface"
+      ],
+      "permissions": [
+        "network.egress"
+      ],
+      "persistent": true
+    },
+    "linux-terminal": {
+      "adapter": "container.terminal",
+      "interfaces": [
+        "terminal"
+      ],
+      "permissions": [],
+      "persistent": true
+    },
+    "python-runtime": {
+      "adapter": "container.python",
+      "interfaces": [
+        "terminal",
+        "api"
+      ],
+      "permissions": [],
+      "persistent": true
+    }
+  },
+  "policy": {
+    "allowedPermissions": [],
+    "cpuMillis": 4000,
+    "memoryMiB": 4096
+  }
+}
