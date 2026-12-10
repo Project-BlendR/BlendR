@@ -10,9 +10,12 @@ def run(*args):
     return subprocess.check_output(args,text=True,stderr=subprocess.PIPE,timeout=15).strip()
 
 def check_local_engine():
-    host=os.environ.get("DOCKER_HOST")
+    context=os.environ.get("DOCKER_CONTEXT")
+    host=os.environ.get("DOCKER_HOST") if not context else None
     if not host:
-        host=run("docker","context","inspect","--format","{{.Endpoints.docker.Host}}")
+        args=["docker","context","inspect","--format","{{.Endpoints.docker.Host}}"]
+        if context: args.append(context)
+        host=run(*args)
     if not (host.startswith("unix:///") or host.startswith("npipe:////./pipe/")):
         raise ValueError("Use a local Unix-socket or Windows named-pipe Docker context.")
     platform=run("docker","info","--format","{{.OSType}}/{{.Architecture}}")
