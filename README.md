@@ -32,6 +32,8 @@ python3 -m blendr_core.access --url http://127.0.0.1:8766 --revision <observed-r
 
 For remote TLS, use `--url https://your-authorized-host:8766 --auth` and optionally `--ca /path/to/trusted-ca.pem`. Enter the token at the prompt. Do not disable certificate verification. See [Access Protocol v1](protocol/access-v1.md) for agent and application integration. The legacy state GET is read-only; all JSON mutations require an observed revision.
 
+**Verification:** [72 unit tests and 57 end-to-end checks passed on Linux](https://github.com/Project-BlendR/BlendR/actions/runs/48555354747); [72 Windows unit tests passed](https://github.com/Project-BlendR/BlendR/actions/runs/48555355023). Actual Chrome, mobile touch emulation, script-free form submission, semantic CLI, state synchronization, stale revision denial, and authenticated TLS access from a separate internal Docker network namespace were observed. Gamepad and XR hardware interfaces were simulated.
+
 No server-side video streaming, public Internet endpoint, arbitrary device/OS certification or multi-user access is claimed. Smart TV/browser and physical phone/headset compatibility must be independently tested. The scope is the existing three reviewed applications.
 
 ## First Room — Desktop Embodiment v0.2
