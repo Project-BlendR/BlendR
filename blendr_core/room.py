@@ -6,9 +6,11 @@ import hmac
 import ipaddress
 import ssl
 import stat
-import fcntl
+import math
 import json
 import os
+if os.name == 'nt': import msvcrt
+else: import fcntl
 from pathlib import Path
 import re
 import secrets
@@ -26,6 +28,22 @@ ROLES={
     "web":(BUSYBOX,["httpd","-f","-p","127.0.0.1:8080","-h","/tmp"])}
 ASSETS={"/":"room.html","/room.js":"room.js","/room.css":"room.css"}
 MAX_BODY=4096
+DEFAULT_LAYOUT={role:{"x":(i-1)*1.8,"y":0.0,"scale":1.0} for i,role in enumerate(("terminal","python","web"))}
+
+def layout_item(value):
+    if not isinstance(value,dict) or set(value)!={"x","y","scale"}:
+        raise ValueError("invalid panel layout")
+    for k,lo,hi in (("x",-3,3),("y",-1,1.5),("scale",.65,1.4)):
+        v=value[k]
+        if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("panel out of bounds")
+    return dict(value)
+
+def lock_room(file):
+    if os.name=="nt":
+        file.seek(0,2)
+        if file.tell()==0: file.write(" ");file.flush()
+        file.seek(0);msvcrt.locking(file.fileno(),msvcrt.LK_NBLCK,1)
+    else: fcntl.flock(file,fcntl.LOCK_EX|fcntl.LOCK_NB)
 
 def docker(*args,timeout=30):
     r=subprocess.run(["docker",*args],text=True,capture_output=True,check=True,timeout=timeout)
@@ -59,6 +77,9 @@ def validate_action(body):
         if 1<=len(note)<=160 and len(note.encode("utf-8"))<=512 and all(c.isprintable() for c in note):
             return action,note
     if action=="intent" and set(body)=={"action","text"}: return action,scene_from_intent(body["text"])
+    if action=="layout" and set(body)=={"action","role","layout"} and isinstance(body["role"],str) and body["role"] in DEFAULT_LAYOUT:
+        return action,(body["role"],layout_item(body["layout"]))
+    if action=="reset-layout" and set(body)=={"action"}: return action,None
     raise ValueError("unsupported action or arguments")
 
 class Room:
@@ -69,16 +90,21 @@ class Room:
         self.ids={}
         self.mutex=threading.RLock()
         try:
-            fcntl.flock(self.lockfile,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            lock_room(self.lockfile)
             meta=self.path/"room.json"
             if meta.exists():
                 self.meta=json.loads(meta.read_text(encoding="utf-8"))
             else:
-                self.meta={"namespace":str(secrets.randbelow(10**18)+10**18),"scene":"orbital"}
+                self.meta={"namespace":str(secrets.randbelow(10**18)+10**18),"scene":"orbital","layout":{k:dict(v) for k,v in DEFAULT_LAYOUT.items()}}
                 self.save_meta()
-            if (not isinstance(self.meta,dict) or set(self.meta)!={"namespace","scene"}
+            if isinstance(self.meta,dict) and set(self.meta)=={"namespace","scene"}:
+                self.meta["layout"]={k:dict(v) for k,v in DEFAULT_LAYOUT.items()}
+            if (not isinstance(self.meta,dict) or set(self.meta)!={"namespace","scene","layout"}
                 or not re.fullmatch(r"[0-9]{19}",self.meta["namespace"]) or self.meta["scene"] not in SCENES):
                 raise ValueError("invalid saved room metadata")
+            if not isinstance(self.meta["layout"],dict) or set(self.meta["layout"])!=set(DEFAULT_LAYOUT): raise ValueError("invalid saved panel roles")
+            self.meta["layout"]={k:layout_item(v) for k,v in self.meta["layout"].items()}
+            self.save_meta()
             world=json.loads((ROOT/"examples/headless-demo.json").read_text())
             self.plan=compile_demo(world)
             if pull:
@@ -126,7 +152,7 @@ class Room:
             if not all(running.values()): raise RuntimeError("application stopped; inspect before restarting")
             return {"scene":self.meta["scene"],"terminal":self.exec("terminal","cat","/tmp/count"),
                 "python":self.exec("python","cat","/tmp/result"),"web":self.read_web(),
-                "running":running,"plan":self.plan["inputsSha256"]}
+                "running":running,"plan":self.plan["inputsSha256"],"layout":{k:dict(v) for k,v in self.meta["layout"].items()}}
     def action(self,body):
         action,value=validate_action(body)
         with self.mutex:
@@ -139,6 +165,10 @@ class Room:
                 self.exec("web","sh","-ec",'printf "%s" "$1" >/tmp/note.txt',"note",value)
             elif action=="intent":
                 self.meta["scene"]=value;self.save_meta()
+            elif action=="layout":
+                role,item=value;self.meta["layout"][role]=item;self.save_meta()
+            elif action=="reset-layout":
+                self.meta["layout"]={k:dict(v) for k,v in DEFAULT_LAYOUT.items()};self.save_meta()
             return self.snapshot()
     def close(self):
         for cid in reversed(list(self.ids.values())):
