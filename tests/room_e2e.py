@@ -80,6 +80,8 @@ def main():
             check(wait(lambda:execute("return document.querySelector('#terminal-value').textContent==='1'")),"terminal UI invokes live shell")
             execute("document.querySelector('#n').value='123';document.querySelector('#python').requestSubmit()")
             check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='7503'")),"Python UI computes real result")
+            execute("document.querySelector('#n').value='200';const c=document.querySelector('#world'),r=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width/2,clientY:r.top+r.height/2}))")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='19900'")),"spatial panel selection invokes live computation")
             execute("document.querySelector('#note').value='Persistent from browser';document.querySelector('#web').requestSubmit()")
             check(wait(lambda:execute("return document.querySelector('#web-value').textContent==='Persistent from browser'")),"HTTP UI writes and reads service")
             execute("document.querySelector('#prompt').value='An underwater laboratory';document.querySelector('#intent').requestSubmit()")
