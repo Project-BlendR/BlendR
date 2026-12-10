@@ -239,13 +239,13 @@ def gateway_config(args):
     if not any(fields):
         if args.bind!='127.0.0.1': raise ValueError('non-loopback binding requires complete TLS configuration')
         return None,None,None
-    if os.name=="nt": raise ValueError("private TLS gateway currently requires Linux or WSL")
     if not all(fields): raise ValueError('TLS certificate, key, hostname and token file are all required')
     addr=ipaddress.IPv4Address(args.bind)
     networks=[ipaddress.IPv4Network(x) for x in ('127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')]
     if not any(addr in n for n in networks): raise ValueError('bind must be a specific loopback or RFC1918 IPv4 address')
     if not re.fullmatch(r'[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?',args.hostname) or '..' in args.hostname:
         raise ValueError('hostname must be a lowercase DNS name or IPv4 address')
+    if os.name=="nt": raise ValueError("private TLS gateway currently requires Linux or WSL")
     if not stat.S_ISREG(args.token_file.stat().st_mode) or args.token_file.stat().st_mode & 0o077:
         raise ValueError('token file must be regular and inaccessible to group/other')
     token=args.token_file.read_text(encoding='ascii').strip()
