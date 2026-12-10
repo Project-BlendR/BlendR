@@ -157,6 +157,30 @@
         "physical_xr": false
       },
       "scope": "Actual Chrome and Docker; injected XR test double, not native headset runtime; HTTPS checked on loopback using a trusted test certificate. No public network deployment."
+    },
+    {
+      "id": "desktop-embodiment-20261210",
+      "task": "task-mvr",
+      "revision": "5b005fff5a05f38065695f3d479b131b021f61b8",
+      "run_id": 48552662765,
+      "job_id": 149173485729,
+      "conclusion": "success",
+      "source": "https://github.com/Project-BlendR/BlendR/actions/runs/48552662765",
+      "observed": {
+        "unit_tests_linux": 66,
+        "unit_tests_windows": 66,
+        "windows_run": 48552662591,
+        "e2e_checks": 33,
+        "continuous_locomotion": true,
+        "mouse_look": true,
+        "pointer_capture_and_release": true,
+        "fullscreen_and_exit": true,
+        "centered_keyboard_selection": true,
+        "drag_resize": true,
+        "layout_restored": true,
+        "linux_launcher_restart": true
+      },
+      "scope": "Actual hosted Chrome/Linux Docker, Windows Python unit tests including native cross-process locking; no full Windows Docker or physical headset validation."
     }
   ]
 }
