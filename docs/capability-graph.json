@@ -18,13 +18,14 @@
       "id": "signal",
       "label": "Public learning interface",
       "kind": "capability",
-      "status": "implemented",
-      "description": "Static interactive interface committed; browser and Pages deployment unverified.",
+      "status": "validated",
+      "description": "Static SIGNAL v0.4 interface, capability matching, composer, architecture controls and dependency graph passed seven real headless Chrome smoke checks; public Pages hosting and independent human accessibility review remain unverified.",
       "requires": [
         "repo"
       ],
       "evidence": [
-        "https://github.com/Project-BlendR/BlendR/commit/b91480cd7efada85a03e2be57a17b5a60223e68f"
+        "https://github.com/Project-BlendR/BlendR/commit/c794068421afb08bec5a03f156221b8bd6efad86",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48544666407"
       ]
     },
     {
@@ -98,25 +99,28 @@
       "label": "Independent browser validation",
       "kind": "capability",
       "status": "unverified",
-      "description": "Test mobile, keyboard, reduced motion and composer behavior.",
+      "description": "Automated headless Chrome checks passed; independent human review of keyboard, mobile devices and accessibility remains open.",
       "requires": [
         "signal"
       ],
       "issue": 3,
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48544666407"
+      ]
     },
     {
       "id": "leases",
       "label": "Opt-in contributor task leases",
       "kind": "capability",
       "status": "implemented",
-      "description": "In-memory lease, expiry, withdrawal and blocked-state policy prototype tested. Persistent coordination and authenticated external review remain unimplemented.",
+      "description": "Persistent local SQLite ledger implements exclusive claims, expiry, withdrawal, blocked fingerprints, attempt bounds and structural evidence review. Seven ledger tests passed; no authenticated contributor federation or deployed coordinator.",
       "requires": [
         "repo"
       ],
       "issue": 4,
       "evidence": [
-        "https://github.com/Project-BlendR/BlendR/commit/f86569dc96babd563640c9e4935d21048e067767"
+        "https://github.com/Project-BlendR/BlendR/commit/c794068421afb08bec5a03f156221b8bd6efad86",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48544666385"
       ]
     },
     {
