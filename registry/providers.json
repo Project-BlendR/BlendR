@@ -1,0 +1,55 @@
+{
+  "version": "0.1.0",
+  "providers": [
+    {
+      "id": "github-hosted-linux",
+      "kind": "hosted-ci",
+      "capabilities": [
+        "python",
+        "authorized_linux_runner"
+      ],
+      "state": "validated",
+      "scope": [
+        "task-ci"
+      ],
+      "consent": true,
+      "incremental_cost_eur": 0,
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48084201516"
+      ],
+      "candidate_capabilities": [
+        "container_runtime"
+      ],
+      "notes": "Only fixed reviewed probes on standard public-repository hosted runners. No secrets, persistent workers or arbitrary commands."
+    },
+    {
+      "id": "podman-hosted",
+      "kind": "hosted-ci",
+      "capabilities": [],
+      "state": "candidate",
+      "scope": [],
+      "consent": false,
+      "incremental_cost_eur": null,
+      "evidence": [],
+      "candidate_capabilities": [
+        "container_runtime"
+      ],
+      "notes": "Inventory candidate; no operational proof or dispatch authorization."
+    },
+    {
+      "id": "contributor-disposable",
+      "kind": "voluntary",
+      "capabilities": [],
+      "state": "candidate",
+      "scope": [],
+      "consent": false,
+      "incremental_cost_eur": null,
+      "evidence": [],
+      "candidate_capabilities": [
+        "container_runtime",
+        "authorized_linux_runner"
+      ],
+      "notes": "No enrolled contributor; evidence exchange only, no persistent runner attachment."
+    }
+  ]
+}
