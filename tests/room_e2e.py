@@ -281,6 +281,49 @@ def main():
             remote=Client(secure,token,str(cert));seen=remote.observe()
             check(seen["state"]==actual,"authenticated semantic client observes same TLS world")
             check(remote.act({"action":"python","n":10},seen["revision"])["state"]["python"]=="45","authenticated semantic client mutates real workload")
+            # Distinct network namespace, private internal Docker bridge, no Internet listener.
+            stop(app);app=None
+            net="blendr-access-test-"+secrets.token_hex(5)
+            subprocess.run(["docker","network","create","--internal",net],check=True,capture_output=True,timeout=20)
+            try:
+                network=json.loads(subprocess.check_output(["docker","network","inspect",net],text=True))[0]
+                gateway=network["IPAM"]["Config"][0]["Gateway"]
+                lan_cert,lan_key=Path(tmp)/"lan-cert.pem",Path(tmp)/"lan-key.pem"
+                subprocess.run(["openssl","req","-x509","-newkey","rsa:2048","-nodes",
+                    "-keyout",str(lan_key),"-out",str(lan_cert),"-days","1","-subj","/CN="+gateway,
+                    "-addext","subjectAltName=IP:"+gateway],check=True,capture_output=True)
+                app=launch(False,["--bind",gateway,"--tls-cert",str(lan_cert),"--tls-key",str(lan_key),
+                                  "--hostname",gateway,"--token-file",str(tokenfile)])
+                lan=f"https://{gateway}:{p}"
+                lan_client=Client(lan,token,str(lan_cert))
+                initial=wait(lan_client.observe,60)
+                check(initial["state"]["python"]=="45","private-interface TLS serves the same world")
+                from blendr_core.capsule import PYTHON
+                code=r"""
+import json,ssl,sys,base64,urllib.request
+p=json.load(sys.stdin)
+ctx=ssl.create_default_context(cadata=p['ca'])
+auth={'Authorization':'Basic '+base64.b64encode(('blendr:'+p['token']).encode()).decode()}
+def req(path,body=None,revision=None):
+    h=dict(auth)
+    if body is not None:h.update({'Origin':p['origin'],'X-BlendR-Local':'1','X-BlendR-Revision':revision,'Content-Type':'application/json'})
+    data=None if body is None else json.dumps(body).encode()
+    with urllib.request.urlopen(urllib.request.Request(p['origin']+path,data=data,headers=h),context=ctx,timeout=10) as r:return json.load(r)
+before=req('/api/session')
+after=req('/api/action',{'action':'python','n':20},before['revision'])
+print(json.dumps({'before':before,'after':after}))
+"""
+                result=subprocess.run(["docker","run","--rm","-i","--network",net,"--user","65534:65534","--read-only",
+                    "--cap-drop","ALL","--security-opt","no-new-privileges:true","--memory","64m","--pids-limit","32",
+                    "--pull","never",PYTHON,"python3","-B","-c",code],input=json.dumps({"ca":lan_cert.read_text(),"token":token,"origin":lan}),
+                    text=True,capture_output=True,check=True,timeout=35)
+                received=json.loads(result.stdout)
+                check(received["before"]==initial and received["after"]["state"]["python"]=="190",
+                      "separate private network client executes real workload through TLS")
+                check(lan_client.observe()==received["after"],"host and remote network client share current revision")
+            finally:
+                stop(app);app=None
+                subprocess.run(["docker","network","rm",net],capture_output=True,timeout=20)
             print("FIRST_ROOM_E2E_PASS",flush=True)
         finally:
             if sid:
