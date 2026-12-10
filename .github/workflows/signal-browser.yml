@@ -1,0 +1,38 @@
+name: SIGNAL browser smoke tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'tests/browser-smoke.html'
+      - '.github/workflows/signal-browser.yml'
+permissions:
+  contents: read
+concurrency:
+  group: signal-browser
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test local static pages in installed browser
+        shell: bash
+        run: |
+          set -eu
+          browser="$(command -v google-chrome || command -v chromium)"
+          "$browser" --version
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/blendr-http.log 2>&1 &
+          server=$!
+          profile="$(mktemp -d)"
+          trap 'kill "$server" 2>/dev/null || true; rm -rf "$profile"' EXIT
+          for i in 1 2 3 4 5; do
+            if curl -fsS http://127.0.0.1:8765/tests/browser-smoke.html >/dev/null; then break; fi
+            sleep 1
+          done
+          timeout 40s "$browser" --headless --disable-gpu --disable-dev-shm-usage --disable-background-networking --no-first-run --no-default-browser-check --user-data-dir="$profile" --virtual-time-budget=15000 --dump-dom http://127.0.0.1:8765/tests/browser-smoke.html > /tmp/blendr-browser.html
+          grep -o '<pre id="report">[^<]*</pre>' /tmp/blendr-browser.html
+          grep -q '<pre id="report">SIGNAL_SMOKE_PASS 7 ' /tmp/blendr-browser.html
