@@ -65,13 +65,16 @@
       "id": "capsule",
       "label": "Capsule runtime",
       "kind": "capability",
-      "status": "planned",
-      "description": "Provision supported applications from a validated specification; reconcile observed state.",
+      "status": "validated",
+      "description": "Fixed reviewed WorldSpec fixture provisioned three distinct containerized roles (shell, Python, HTTP); unauthorized network request rejected. Arbitrary adapters and long-lived runtime are not implemented.",
       "requires": [
         "ci",
         "spec"
       ],
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/7470e69293d18ab30078603807d3bb902d348c8c",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082"
+      ]
     },
     {
       "id": "xr",
@@ -120,24 +123,30 @@
       "id": "continuity",
       "label": "Recoverable application state",
       "kind": "capability",
-      "status": "planned",
-      "description": "Prove persistence and restoration for supported runtime components.",
+      "status": "validated",
+      "description": "Same-job named-volume recovery across container recreation observed for all three reviewed roles; volumes cleaned up. Cross-run durable storage and process-memory snapshots remain unverified.",
       "requires": [
         "capsule"
       ],
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/7470e69293d18ab30078603807d3bb902d348c8c",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082"
+      ]
     },
     {
       "id": "mvr",
       "label": "Minimum viable reality",
       "kind": "objective",
-      "status": "planned",
-      "description": "Instantiate a persistent environment of supported applications from a declarative specification.",
+      "status": "implemented",
+      "description": "Headless three-role sequential demo executed with recovery. Concurrent live environment, interactive surfaces and durable cross-run state are not established.",
       "requires": [
         "capsule",
         "continuity"
       ],
-      "evidence": []
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/7470e69293d18ab30078603807d3bb902d348c8c",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48543877082"
+      ]
     },
     {
       "id": "immersive",
