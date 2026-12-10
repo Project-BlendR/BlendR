@@ -215,13 +215,30 @@
       "label": "Authenticated private headset gateway",
       "kind": "capability",
       "status": "validated",
-      "description": "HTTPS on loopback with trusted test certificate verified authentication, exact Host and Origin checks, rejection of invalid requests and real workload invocation. Specific private-interface option implemented; physical LAN/headset deployment not independently tested.",
+      "description": "Authenticated HTTPS, Host/Origin enforcement, actual private-interface binding and separate internal Docker network namespace client verified. Explicit existing private overlay interface supported by configuration; no real VPN or Internet route provisioned.",
       "requires": [
         "room-desktop"
       ],
       "evidence": [
         "https://github.com/Project-BlendR/BlendR/commit/0aba4c47d3bdfc933414a7d3e69c357cd524ac3c",
-        "https://github.com/Project-BlendR/BlendR/actions/runs/48547424857"
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48547424857",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48555354747"
+      ]
+    },
+    {
+      "id": "universal-access",
+      "label": "Device-neutral world access",
+      "kind": "capability",
+      "status": "validated",
+      "description": "Versioned shared-world API, native Chrome desktop and mobile-emulated touch, 2D/non-WebGL fallback, script-free HTML forms, independent CLI client and private TLS from a separate network namespace verified. Gamepad/XR device boundaries simulated; physical devices, Internet overlay deployment and graphics streaming remain unverified/unimplemented.",
+      "requires": [
+        "room-desktop",
+        "headset-gateway"
+      ],
+      "evidence": [
+        "https://github.com/Project-BlendR/BlendR/commit/c941d40e3ffc800acf0b69055253a978219039eb",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48555354747",
+        "https://github.com/Project-BlendR/BlendR/actions/runs/48555355023"
       ]
     }
   ]
