@@ -1,6 +1,11 @@
-"""First Room: operator-launched, loopback-only, fixed Docker application runtime."""
+"""First Room: operator-launched fixed Docker runtime, loopback default, optional authenticated TLS LAN."""
 import argparse
-import contextlib
+import base64
+import binascii
+import hmac
+import ipaddress
+import ssl
+import stat
 import fcntl
 import json
 import os
@@ -142,23 +147,36 @@ class Room:
         self.ids.clear()
         self.lockfile.close()
 
-def handler(room):
+def handler(room, secure_origin=None, token=None):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass
         def valid_host(self):
+            if secure_origin is not None: return self.headers.get("Host")==secure_origin.removeprefix("https://")
             return self.headers.get("Host") in {f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}"}
-        def send(self,status,body,content_type="application/json; charset=utf-8"):
+        def authenticated(self):
+            if token is None: return True
+            raw=self.headers.get("Authorization","")
+            if not raw.startswith("Basic ") or len(raw)>1024: return False
+            try: decoded=base64.b64decode(raw[6:],validate=True)
+            except (ValueError,binascii.Error): return False
+            return hmac.compare_digest(decoded,("blendr:"+token).encode("ascii"))
+        def permitted(self):
+            if not self.valid_host(): self.send(403,{"error":"configured host required"});return False
+            if not self.authenticated(): self.send(401,{"error":"authentication required"},challenge=True);return False
+            return True
+        def send(self,status,body,content_type="application/json; charset=utf-8",challenge=False):
             if not isinstance(body,bytes): body=json.dumps(body,ensure_ascii=False).encode()
             self.send_response(status);self.send_header("Content-Type",content_type)
             self.send_header("Content-Length",str(len(body)))
             self.send_header("Cache-Control","no-store")
+            if challenge: self.send_header("WWW-Authenticate",'Basic realm="BlendR First Room", charset="UTF-8"')
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("X-Frame-Options","DENY")
             self.send_header("Referrer-Policy","no-referrer")
             self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers();self.wfile.write(body)
         def do_GET(self):
-            if not self.valid_host(): return self.send(403,{"error":"loopback host required"})
+            if not self.permitted(): return
             if self.path=="/api/state":
                 try: return self.send(200,room.snapshot())
                 except (RuntimeError,subprocess.SubprocessError,OSError): return self.send(503,{"error":"runtime unavailable; inspect the local operator logs"})
@@ -168,8 +186,9 @@ def handler(room):
                 return self.send(200,file.read_bytes(),types[file.suffix])
             return self.send(404,{"error":"not found"})
         def do_POST(self):
-            origin="http://"+str(self.headers.get("Host"))
-            if (not self.valid_host() or self.headers.get("Origin")!=origin
+            if not self.permitted(): return
+            origin=secure_origin or "http://"+str(self.headers.get("Host"))
+            if (self.headers.get("Origin")!=origin
                 or self.headers.get("X-BlendR-Local")!="1" or self.headers.get("Sec-Fetch-Site") not in (None,"same-origin")):
                 return self.send(403,{"error":"same-origin local requests only"})
             if self.path!="/api/action": return self.send(404,{"error":"not found"})
@@ -184,16 +203,44 @@ def handler(room):
             except (RuntimeError,subprocess.SubprocessError,OSError): self.send(503,{"error":"runtime unavailable; no automatic retry"})
     return Handler
 
+def gateway_config(args):
+    fields=(args.tls_cert,args.tls_key,args.hostname,args.token_file)
+    if not any(fields):
+        if args.bind!='127.0.0.1': raise ValueError('non-loopback binding requires complete TLS configuration')
+        return None,None,None
+    if not all(fields): raise ValueError('TLS certificate, key, hostname and token file are all required')
+    addr=ipaddress.IPv4Address(args.bind)
+    networks=[ipaddress.IPv4Network(x) for x in ('127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')]
+    if not any(addr in n for n in networks): raise ValueError('bind must be a specific loopback or RFC1918 IPv4 address')
+    if not re.fullmatch(r'[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?',args.hostname) or '..' in args.hostname:
+        raise ValueError('hostname must be a lowercase DNS name or IPv4 address')
+    if not stat.S_ISREG(args.token_file.stat().st_mode) or args.token_file.stat().st_mode & 0o077:
+        raise ValueError('token file must be regular and inaccessible to group/other')
+    token=args.token_file.read_text(encoding='ascii').strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{43,128}',token): raise ValueError('use a high-entropy URL-safe token (43–128 characters)')
+    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+    ctx.load_cert_chain(args.tls_cert,args.tls_key)
+    origin='https://'+args.hostname+('' if args.port==443 else ':'+str(args.port))
+    return ctx,origin,token
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--state",type=Path,required=True)
     p.add_argument("--port",type=int,default=8766)
     p.add_argument("--pull-images",action="store_true",help="explicitly fetch the two pinned public images")
+    p.add_argument("--bind",default="127.0.0.1",help="specific IPv4 address; LAN requires TLS and token")
+    p.add_argument("--tls-cert",type=Path);p.add_argument("--tls-key",type=Path)
+    p.add_argument("--hostname",help="trusted certificate hostname used by browser")
+    p.add_argument("--token-file",type=Path,help="private local high-entropy token file")
     args=p.parse_args()
+    if not 1<=args.port<=65535: p.error("port must be 1–65535")
+    try: ctx,origin,token=gateway_config(args)
+    except (ValueError,OSError) as e: p.error(str(e))
     room=Room(args.state,args.pull_images)
     try:
-        with ThreadingHTTPServer(("127.0.0.1",args.port),handler(room)) as server:
-            print(f"FIRST_ROOM_READY http://127.0.0.1:{server.server_port}",flush=True)
+        with ThreadingHTTPServer((args.bind,args.port),handler(room,origin,token)) as server:
+            if ctx is not None: server.socket=ctx.wrap_socket(server.socket,server_side=True)
+            print("FIRST_ROOM_READY "+(origin or f"http://127.0.0.1:{server.server_port}"),flush=True)
             server.serve_forever()
     except KeyboardInterrupt: pass
     finally: room.close()
