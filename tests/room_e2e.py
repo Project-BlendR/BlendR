@@ -129,10 +129,35 @@ def main():
             check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='51360'")),"simulated controller ray invokes real Python workload")
             execute("document.querySelector('#xr').click()")
             check(wait(lambda:execute("return document.querySelector('#xr').textContent==='Enter VR'")),"simulated XR exits to desktop")
+            # First-class desktop input uses the real browser and runtime.
+            execute("document.querySelector('#desktop').click();document.querySelector('#world').dispatchEvent(new KeyboardEvent('keydown',{key:'w'}))")
+            check(wait(lambda:execute("return document.body.classList.contains('desktop-mode') && JSON.parse(document.querySelector('#world').dataset.pose).pos[2]<-.15")),"desktop continuous keyboard locomotion")
+            execute("window.dispatchEvent(new KeyboardEvent('keyup',{key:'w'}));document.querySelector('#reset-view').click()")
+            check(wait(lambda:execute("return JSON.parse(document.querySelector('#world').dataset.pose).pos.every(x=>x===0)")),"desktop reset view")
+            def mouse(kind,x,y,button="none",buttons=0):
+                http(wd+"/session/"+sid+"/goog/cdp/execute",{"cmd":"Input.dispatchMouseEvent","params":
+                    {"type":kind,"x":x,"y":y,"button":button,"buttons":buttons,"clickCount":1}})
+            center=execute("const r=document.querySelector('#world').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]")
+            x,y=center
+            mouse("mousePressed",x,y,"right",2)
+            mouse("mouseMoved",x+85,y+20,"right",2)
+            mouse("mouseReleased",x+85,y+20,"right")
+            check(wait(lambda:execute("return Math.abs(JSON.parse(document.querySelector('#world').dataset.pose).yaw)>.05")),"desktop mouse-look drag")
+            execute("document.querySelector('#reset-view').click();document.querySelector('#n').value='50';document.querySelector('#world').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))")
+            check(wait(lambda:execute("return document.querySelector('#python-value').textContent==='1225'")),"desktop centered keyboard selection invokes computation")
+            execute("document.querySelector('#edit-layout').click()")
+            mouse("mousePressed",x,y,"left",1)
+            mouse("mouseMoved",x+65,y-25,"left",1)
+            mouse("mouseReleased",x+65,y-25,"left")
+            check(wait(lambda:abs(http(base+"/api/state")["layout"]["python"]["x"])>.2),"desktop drag persists panel position")
+            execute("const c=document.querySelector('#world'),r=c.getBoundingClientRect();c.dispatchEvent(new WheelEvent('wheel',{clientX:r.left+r.width/2+65,clientY:r.top+r.height/2-25,deltaY:-100,cancelable:true}))")
+            check(wait(lambda:http(base+"/api/state")["layout"]["python"]["scale"]>1),"desktop resize persists panel scale")
+            execute("document.querySelector('#edit-layout').click();document.querySelector('#desktop').click()")
             before=http(base+"/api/state")
             stop(app);app=None
             app=launch(False);after=wait(ready,60)
             check(before==after and after["scene"]=="ocean","new runtime process restores all application and scene state")
+            check(after["layout"]["python"]["x"]>.2 and after["layout"]["python"]["scale"]>1,"desktop panel arrangement survives runtime restart")
             stop(app);app=None
             # The certificate is generated solely for this test and trusted explicitly
             # by this test client. Production clients must trust their own certificate.
