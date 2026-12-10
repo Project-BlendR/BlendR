@@ -150,8 +150,10 @@ def main():
             mouse("mouseMoved",x+65,y-25,"left",1)
             mouse("mouseReleased",x+65,y-25,"left")
             check(wait(lambda:abs(http(base+"/api/state")["layout"]["python"]["x"])>.2),"desktop drag persists panel position")
+            wait(lambda:execute("return !busy"))
             execute("const c=document.querySelector('#world'),r=c.getBoundingClientRect();c.dispatchEvent(new WheelEvent('wheel',{clientX:r.left+r.width/2+65,clientY:r.top+r.height/2-25,deltaY:-100,cancelable:true}))")
             check(wait(lambda:http(base+"/api/state")["layout"]["python"]["scale"]>1),"desktop resize persists panel scale")
+            wait(lambda:execute("return !busy"))
             execute("document.querySelector('#edit-layout').click();document.querySelector('#desktop').click()")
             before=http(base+"/api/state")
             stop(app);app=None
