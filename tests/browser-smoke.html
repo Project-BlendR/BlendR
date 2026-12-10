@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>SIGNAL browser smoke test</title><body><pre id="report">RUNNING</pre><script>
+const report=document.getElementById("report");const checks=[];
+function check(condition,name){if(!condition)throw Error(name);checks.push(name)}
+function frame(src){return new Promise((resolve,reject)=>{const f=document.createElement("iframe");f.style.cssText="width:390px;height:780px;position:absolute;left:-10000px";f.onload=()=>resolve(f);f.onerror=reject;f.src=src;document.body.append(f)})}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{try{
+const a=await frame("../docs/index.html"),d=a.contentDocument;
+d.querySelector("[data-example]").click();
+check(d.querySelector("#result").textContent.includes("Control plane"),"composer renders");
+d.querySelector('[data-layer="execute"]').click();
+check(d.querySelector("#detail h3").textContent==="Capsule","architecture selection");
+check(d.querySelector('a[href="contribute.html"]')!==null,"matching navigation");
+check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+2,"mobile width");
+const c=await frame("../docs/contribute.html"),cd=c.contentDocument;
+cd.querySelector('input[value="xr"]').click();cd.querySelector('button[type="submit"]').click();
+check(cd.querySelector("#matches article a").href.endsWith("/issues/2"),"XR capability match");
+const g=await frame("../docs/capability-graph.html"),gd=g.contentDocument;
+for(let i=0;i<30&&!gd.querySelector("#nodes button");i++)await pause(100);
+check(gd.querySelector("#nodes button")!==null,"graph loaded");
+gd.querySelector("#filter").value="validated";gd.querySelector("#filter").dispatchEvent(new Event("change"));
+check([...gd.querySelectorAll("#nodes button")].every(b=>b.dataset.status==="validated")&&gd.querySelectorAll("#nodes button").length>0,"graph filter");
+report.textContent="SIGNAL_SMOKE_PASS "+checks.length+" "+checks.join(" | ");
+}catch(e){report.textContent="SIGNAL_SMOKE_FAIL "+checks.join(" | ")+" :: "+e.message}})();
+</script></body></html>
